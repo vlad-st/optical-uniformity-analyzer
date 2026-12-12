@@ -40,7 +40,7 @@ To try the tool without a photo, click **Load Synthetic Demo Panel** on the star
 
 ## View modes
 
-- **Zones:** A 5×3 or 7×5 grid with Δa* and ΔE2000 per zone over a color wash. **Smooth** blends the wash between zones. **Grid** shows or hides cell borders and labels.
+- **Zones:** A 5×3 or 7×5 grid with Δa* and ΔE2000 per zone over a color wash. The larger count runs along the crop's long side, so a portrait panel gets 3×5 or 5×7. **Smooth** blends the wash between zones. **Grid** shows or hides cell borders and labels.
 - **Tint a\*:** Heatmap of Δa*.
 - **Temp b\*:** Heatmap of Δb*.
 - **Luma L\*:** Heatmap of ΔL*.

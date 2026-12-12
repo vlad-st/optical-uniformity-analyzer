@@ -1491,8 +1491,8 @@
         <div class="opt-line">
           <span class="opt-label">Grid Resolution</span>
           <div class="seg-bar" style="width:96px;">
-            <button id="grid5x3" class="active">5×3</button>
-            <button id="grid7x5">7×5</button>
+            <button id="grid5x3" class="active" title="Zones along the long × short side of the crop">5×3</button>
+            <button id="grid7x5" title="Zones along the long × short side of the crop">7×5</button>
           </div>
         </div>
 
@@ -1942,6 +1942,12 @@
     return Math.hypot(c1.uPrime - c2.uPrime, c1.vPrime - c2.vPrime);
   }
 
+  // Return the zone grid for a crop. The long count runs along the crop's long side,
+  // so a portrait panel gets 3x5 or 5x7 and zones stay close to square.
+  function gridDimsFor(cropW, cropH, long, short) {
+    return cropH > cropW ? { cols: short, rows: long } : { cols: long, rows: short };
+  }
+
   // Return the even integer >= v. The chart draws gridlines at ±max and ±max/2, so both stay whole numbers.
   function niceAxisMax(v) {
     return Math.ceil(v / 2) * 2;
@@ -1991,8 +1997,8 @@
     overlaysHidden: false,  // Eye icon toggle: hide all overlays completely
     peekRaw: false,         // Hold Spacebar to momentarily hide all overlays
     filterMode: 'auto',     // 'auto' | 'field' | 'doc' | 'dark'
-    gridCols: 5,
-    gridRows: 3,
+    gridLong: 5,            // zone count along the crop's long side
+    gridShort: 3,
     gain: 1.0,
     lThresh: 68,
     cThresh: 22,
@@ -2202,8 +2208,7 @@
 
     const data = state.workData;
     const W = state.workW;
-    const cols = state.gridCols;
-    const rows = state.gridRows;
+    const { cols, rows } = gridDimsFor(w, h, state.gridLong, state.gridShort);
     const totalZones = cols * rows;
 
     // Regions average linear XYZ, then convert. A per-pixel mean of u'v' would let black
@@ -2357,7 +2362,7 @@
     const { name: lumaTierName, desc: lumaTierDesc } = LUMA_TIERS[lumaTier - 1];
 
     state.analysis = {
-      zones, center, profileH, profileV,
+      zones, cols, rows, center, profileH, profileV,
       leftEdge, rightEdge, topEdge, bottomEdge,
       criticalEdge, darkestEdge, critH, critV,
       maxDE, maxDEZone, maxDUV,
@@ -2492,7 +2497,7 @@
 
     $('lsDrop').textContent = `${an.lumDropPct.toFixed(1)}%`;
     $('lsDarkZone').textContent = an.minYZone
-      ? `${describeZonePos(an.minYZone, state.gridCols, state.gridRows)} (${fmtSigned(an.minYZone.dYPct, 1)}%)`
+      ? `${describeZonePos(an.minYZone, an.cols, an.rows)} (${fmtSigned(an.minYZone.dYPct, 1)}%)`
       : '—';
     $('lsDarkEdge').textContent = an.darkestEdge
       ? `${an.darkestEdge.shortLabel} (${fmtSigned(an.darkestEdge.dYPct, 1)}%)`
@@ -2707,8 +2712,7 @@
           mainCtx.drawImage(hm, cx, cy, crw, crh);
         }
       } else if (state.mode === 'grid') {
-        const cols = state.gridCols;
-        const rows = state.gridRows;
+        const { cols, rows } = an;
         const cellW = crw / cols;
         const cellH = crh / rows;
 
@@ -3034,7 +3038,7 @@
     ctx.fillText('OPTICAL UNIFORMITY ANALYZER — REPORT', 32, 42);
     ctx.fillStyle = '#8b929e';
     ctx.font = '12.5px monospace';
-    ctx.fillText(`SOURCE: ${state.fileName} (${state.origW}x${state.origH}) / GRID: ${state.gridCols}x${state.gridRows} / GAIN: ${state.gain.toFixed(1)}x / ANALYZED: ${an.validPct.toFixed(1)}% / CLIP: ${an.clipPct.toFixed(1)}%`, 32, 64);
+    ctx.fillText(`SOURCE: ${state.fileName} (${state.origW}x${state.origH}) / GRID: ${an.cols}x${an.rows} / GAIN: ${state.gain.toFixed(1)}x / ANALYZED: ${an.validPct.toFixed(1)}% / CLIP: ${an.clipPct.toFixed(1)}%`, 32, 64);
 
     // Viewport snapshot
     ctx.fillStyle = '#121417';
@@ -3530,13 +3534,13 @@
   });
 
   $('grid5x3').onclick = () => {
-    state.gridCols = 5; state.gridRows = 3;
+    state.gridLong = 5; state.gridShort = 3;
     $('grid5x3').classList.add('active');
     $('grid7x5').classList.remove('active');
     runAnalysis(); renderAll();
   };
   $('grid7x5').onclick = () => {
-    state.gridCols = 7; state.gridRows = 5;
+    state.gridLong = 7; state.gridShort = 5;
     $('grid7x5').classList.add('active');
     $('grid5x3').classList.remove('active');
     runAnalysis(); renderAll();

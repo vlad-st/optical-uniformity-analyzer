@@ -129,6 +129,17 @@ if (xyzToColor) {
   check('xyzToColor round-trips sRGB gray', near(xyzToColor(gray.X, gray.Y, gray.Z).L, gray.L, 1e-9));
 }
 
+// Zone grid follows the crop: the long count runs along the crop's long side
+const gridDimsFor = lib.gridDimsFor;
+check('gridDimsFor exists', typeof gridDimsFor === 'function');
+if (gridDimsFor) {
+  const portrait = JSON.stringify(gridDimsFor(1313, 2365, 5, 3));
+  const landscape = JSON.stringify(gridDimsFor(1900, 1070, 7, 5));
+  check('portrait crop gets 3x5', portrait === '{"cols":3,"rows":5}', portrait);
+  check('landscape crop gets 7x5', landscape === '{"cols":7,"rows":5}', landscape);
+}
+check('no code reads a fixed state.gridCols / gridRows', !/state\.grid(Cols|Rows)/.test(script));
+
 // Chart axis: half-scale gridlines must land on whole numbers
 const niceAxisMax = lib.niceAxisMax;
 check('niceAxisMax exists', typeof niceAxisMax === 'function');

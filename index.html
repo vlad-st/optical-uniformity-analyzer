@@ -1,0 +1,3600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Optical Uniformity Analyzer — CIE Lab / ΔE2000 / Δu'v'</title>
+  <style>
+    :root {
+      --bg: #0b0c0e;
+      --panel: #121417;
+      --panel-2: #171a1f;
+      --panel-3: #1e222a;
+      --border: #23272f;
+      --border-strong: #343a46;
+      --text: #eceef2;
+      --text-muted: #8b929e;
+      --text-dim: #5e6572;
+      --accent: #e5a93c;
+      --accent-soft: rgba(229, 169, 60, 0.14);
+      --steel: #c5d0de;
+      --green: #38c793;
+      --magenta: #e6649c;
+      --coral: #f07b55;
+      --blue: #5fa8e6;
+      --danger: #e55365;
+      --radius: 4px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 13px;
+      line-height: 1.45;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ================= HEADER ================= */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 18px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      background: var(--panel-2);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand h1 {
+      font-size: 13.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text);
+    }
+
+    .privacy-tag {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.05em;
+      color: var(--green);
+      border: 1px solid rgba(56, 199, 147, 0.35);
+      background: rgba(56, 199, 147, 0.08);
+      padding: 1px 7px;
+      border-radius: 2px;
+      text-transform: uppercase;
+    }
+
+    .demo-tag {
+      display: none;
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+      border: 1px solid rgba(229, 169, 60, 0.45);
+      background: var(--accent-soft);
+      padding: 1px 7px;
+      border-radius: 2px;
+      text-transform: uppercase;
+    }
+
+    .demo-tag.visible {
+      display: inline-block;
+    }
+
+    .brand-sub {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      letter-spacing: 0.02em;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* ================= BUTTONS ================= */
+    button {
+      appearance: none;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 6px 11px;
+      min-height: 32px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.12s, border-color 0.12s, color 0.12s;
+      font-family: inherit;
+      white-space: nowrap;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--panel-3);
+      border-color: #4c5463;
+    }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #0b0c0e;
+      font-weight: 700;
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: #eeb852;
+      border-color: #eeb852;
+    }
+
+    button.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    button:disabled {
+      opacity: 0.36;
+      cursor: not-allowed;
+    }
+
+    .icon-help-btn {
+      width: 20px;
+      height: 20px;
+      min-height: 20px;
+      padding: 0;
+      font-family: var(--mono);
+      font-size: 11px;
+      border-radius: 3px;
+      color: var(--text-muted);
+      border-color: var(--border-strong);
+      background: var(--panel-2);
+    }
+
+    .icon-help-btn:hover {
+      color: var(--text);
+      border-color: var(--steel);
+    }
+
+    .eye-toggle-btn {
+      width: 28px;
+      height: 26px;
+      min-height: 26px;
+      padding: 0;
+      border-radius: var(--radius);
+      background: var(--panel-2);
+      border: 1px solid var(--border-strong);
+      color: var(--text-muted);
+    }
+
+    .eye-toggle-btn:hover:not(:disabled) {
+      color: var(--text);
+      border-color: var(--steel);
+    }
+
+    .eye-toggle-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .eye-toggle-btn svg {
+      width: 15px;
+      height: 15px;
+      display: block;
+    }
+
+    /* ================= STRICT 2x2 HEIGHT-ALIGNED GRID ================= */
+    .instrument-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(350px, 1fr);
+      grid-template-rows: auto auto;
+      gap: 12px;
+      padding: 12px 18px 20px;
+      max-width: 1760px;
+      margin: 0 auto;
+      align-items: stretch;
+    }
+
+    @media (max-width: 1080px) {
+      header {
+        padding: 10px 12px;
+      }
+      .instrument-grid {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto;
+        padding: 10px 12px 20px;
+      }
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 9px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .panel-title {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--steel);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* ================= ROW 1 LEFT: PANEL VIEWPORT ================= */
+    .viewport-panel {
+      justify-content: space-between;
+    }
+
+    .clip-warning {
+      display: none;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: var(--radius);
+      background: rgba(229, 169, 60, 0.1);
+      border: 1px solid rgba(229, 169, 60, 0.4);
+      color: #f3c874;
+      font-size: 12px;
+      margin-bottom: 10px;
+    }
+
+    .clip-warning.visible {
+      display: flex;
+    }
+
+    .stage-wrap {
+      position: relative;
+      flex: 1 1 auto;
+      width: 100%;
+      min-height: 400px;
+      background: #07080a;
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      overflow: hidden;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .reg-tick {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      pointer-events: none;
+      z-index: 4;
+      border-color: rgba(197, 208, 222, 0.3);
+      border-style: solid;
+      border-width: 0;
+    }
+    .reg-tl { top: 6px; left: 6px; border-top-width: 1px; border-left-width: 1px; }
+    .reg-tr { top: 6px; right: 6px; border-top-width: 1px; border-right-width: 1px; }
+    .reg-bl { bottom: 6px; left: 6px; border-bottom-width: 1px; border-left-width: 1px; }
+    .reg-br { bottom: 6px; right: 6px; border-bottom-width: 1px; border-right-width: 1px; }
+
+    .raw-badge {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 6;
+      background: rgba(11, 12, 14, 0.88);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 3px 10px;
+      border-radius: 2px;
+      pointer-events: none;
+      display: none;
+    }
+
+    .raw-badge.visible {
+      display: block;
+    }
+
+    canvas#mainCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    .empty-drop {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 24px;
+      text-align: center;
+      background:
+        linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px);
+      background-size: 24px 24px;
+      z-index: 5;
+    }
+
+    .empty-drop.hidden {
+      display: none;
+    }
+
+    .empty-title {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text);
+    }
+
+    .empty-sub {
+      color: var(--text-muted);
+      max-width: 460px;
+      font-size: 12.5px;
+    }
+
+    .empty-tips {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      width: 100%;
+      max-width: 560px;
+      margin-top: 6px;
+      text-align: left;
+    }
+
+    @media (max-width: 640px) {
+      .empty-tips {
+        grid-template-columns: 1fr;
+      }
+      .stage-wrap {
+        min-height: 330px;
+      }
+    }
+
+    .empty-tip {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      border-radius: 3px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .empty-tip strong {
+      display: block;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--steel);
+      text-transform: uppercase;
+      margin-bottom: 3px;
+    }
+
+    .stage-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 9px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .legend-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+
+    .legend-grad {
+      width: 96px;
+      height: 8px;
+      border-radius: 1px;
+      border: 1px solid var(--border-strong);
+    }
+
+    /* ================= ROW 1 RIGHT: CONTROLS & METRICS ================= */
+    .sidebar-panel {
+      gap: 10px;
+    }
+
+    .sub-block {
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sub-block:last-child {
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .sub-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 7px;
+    }
+
+    .sub-label {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Visualization Mode Cards with Mini SVG Icons */
+    .mode-cards {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+    }
+
+    .mode-card {
+      flex-direction: column;
+      gap: 5px;
+      padding: 7px 4px 6px;
+      min-height: 50px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text-muted);
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+
+    .mode-card:hover:not(.active) {
+      background: var(--panel-2);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .mode-card.active {
+      background: var(--panel-3);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .mode-card svg {
+      width: 24px;
+      height: 16px;
+      display: block;
+      flex-shrink: 0;
+    }
+
+    /* Lightweight Borderless Utility Row */
+    .util-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 8px;
+      padding: 2px 0;
+    }
+
+    .util-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .util-left.hidden {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .flat-toggle {
+      appearance: none;
+      background: transparent;
+      border: none;
+      padding: 3px 2px;
+      min-height: 24px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-dim);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: color 0.12s;
+    }
+
+    .flat-toggle:hover {
+      background: transparent;
+      color: var(--text);
+    }
+
+    .flat-toggle .ind-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--border-strong);
+      transition: background 0.12s, box-shadow 0.12s;
+    }
+
+    .flat-toggle.on {
+      color: var(--text);
+    }
+
+    .flat-toggle.on .ind-dot {
+      background: var(--accent);
+      box-shadow: 0 0 6px rgba(229, 169, 60, 0.5);
+    }
+
+    .options-btn {
+      background: transparent;
+      border: none;
+      padding: 3px 4px;
+      min-height: 24px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .options-btn:hover {
+      background: transparent;
+      color: var(--text);
+    }
+
+    .options-btn.open {
+      color: var(--accent);
+    }
+
+    /* Collapsible Options Drawer (No heavy nested boxes) */
+    .options-drawer {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .options-drawer.open {
+      display: flex;
+    }
+
+    .opt-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .opt-label {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .toggle-pill {
+      padding: 4px 8px;
+      min-height: 25px;
+      font-size: 11px;
+      font-family: var(--mono);
+      background: var(--panel-2);
+      border: 1px solid var(--border-strong);
+      color: var(--text-muted);
+    }
+
+    .toggle-pill.on {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Segmented Controls */
+    .seg-bar {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: 1fr;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .seg-bar button {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 4px 6px;
+      min-height: 24px;
+      font-size: 11px;
+      border-radius: 3px;
+      font-weight: 600;
+    }
+
+    .seg-bar button:hover:not(.active) {
+      color: var(--text);
+      background: rgba(255,255,255,0.03);
+    }
+
+    .seg-bar button.active {
+      background: var(--panel-3);
+      color: var(--accent);
+      box-shadow: inset 0 0 0 1px rgba(229, 169, 60, 0.45);
+    }
+
+    .compact-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .gain-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+      cursor: pointer;
+      height: 18px;
+    }
+
+    /* Collapsible Fine-Tune */
+    details.fine-tune {
+      margin-top: 7px;
+    }
+
+    details.fine-tune summary {
+      cursor: pointer;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 3px 0;
+      user-select: none;
+    }
+
+    details.fine-tune summary::after {
+      content: "+";
+      font-weight: 700;
+    }
+
+    details.fine-tune[open] summary::after {
+      content: "−";
+    }
+
+    .fine-tune-body {
+      padding-top: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .slider-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .slider-line span:first-child {
+      width: 78px;
+      flex-shrink: 0;
+    }
+
+    .slider-line span:last-child {
+      width: 24px;
+      text-align: right;
+      color: var(--text);
+    }
+
+    /* Eyedropper Panel */
+    .ab-panel {
+      display: none;
+      margin-top: 8px;
+      background: var(--panel-2);
+      border: 1px solid var(--border-strong);
+      border-radius: 3px;
+      padding: 8px;
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+
+    .ab-panel.visible {
+      display: block;
+    }
+
+    .ab-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 3px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .ab-row:last-child {
+      border-bottom: none;
+    }
+
+    /* Metrics Grid */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .metric-cell {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 8px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .metric-cell.span-2 {
+      grid-column: 1 / -1;
+    }
+
+    .m-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .m-val {
+      font-family: var(--mono);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.2;
+    }
+
+    .m-sub {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+
+    /* Aligned Spread Mini-Grid */
+    .spread-grid {
+      display: grid;
+      grid-template-columns: 48px repeat(3, 1fr);
+      gap: 4px;
+      align-items: center;
+      margin-top: 3px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+    }
+
+    .spread-axis {
+      font-size: 10px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+    }
+
+    .spread-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 3px 5px;
+      text-align: center;
+      border-radius: 2px;
+      font-weight: 600;
+    }
+
+    .spread-item small {
+      display: block;
+      font-size: 9px;
+      font-weight: 400;
+      color: var(--text-dim);
+      text-transform: uppercase;
+    }
+
+    .val-green { color: var(--green); }
+    .val-magenta { color: var(--magenta); }
+    .val-amber { color: var(--accent); }
+    .val-coral { color: var(--coral); }
+    .val-danger { color: var(--danger); }
+
+    /* ================= ROW 2 LEFT: UNIFORMITY PROFILE ================= */
+    .chart-wrap {
+      position: relative;
+      flex: 1 1 auto;
+      width: 100%;
+      min-height: 190px;
+      background: #08090b;
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    canvas#profileCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    .chart-checks {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+
+    .chk-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      user-select: none;
+      color: var(--text-muted);
+    }
+
+    .chk-label input {
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .swatch-line {
+      width: 10px;
+      height: 2px;
+      display: inline-block;
+    }
+
+    /* ================= ROW 2 RIGHT: ASSESSMENT / VERDICT ================= */
+    .verdict-panel {
+      justify-content: space-between;
+    }
+
+    .assess-sublabel {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .assess-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 12px 0;
+    }
+
+    .tier-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      margin-bottom: 10px;
+    }
+
+    .tier-step {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 6px 4px;
+      text-align: center;
+      font-family: var(--mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-dim);
+      transition: all 0.15s;
+    }
+
+    .tier-step.active-t1 {
+      background: rgba(56, 199, 147, 0.14);
+      border-color: var(--green);
+      color: var(--green);
+    }
+
+    .tier-step.active-t2 {
+      background: rgba(229, 169, 60, 0.15);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .tier-step.active-t3 {
+      background: rgba(240, 123, 85, 0.16);
+      border-color: var(--coral);
+      color: var(--coral);
+    }
+
+    .tier-step.active-t4 {
+      background: rgba(229, 83, 101, 0.16);
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    .tier-step.active-l1 {
+      background: rgba(56, 199, 147, 0.14);
+      border-color: var(--green);
+      color: var(--green);
+    }
+
+    .tier-step.active-l2 {
+      background: rgba(95, 168, 230, 0.15);
+      border-color: var(--blue);
+      color: var(--blue);
+    }
+
+    .tier-step.active-l3 {
+      background: rgba(229, 169, 60, 0.15);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .tier-step.active-l4 {
+      background: rgba(229, 83, 101, 0.16);
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    .verdict-headline {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    .verdict-body {
+      font-size: 12.5px;
+      color: #cfd5df;
+      line-height: 1.5;
+      margin-bottom: 10px;
+    }
+
+    .verdict-stats {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 8px 10px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px 10px;
+      margin-bottom: 10px;
+    }
+
+    .verdict-stats strong {
+      color: var(--text);
+    }
+
+    .verdict-footnote {
+      font-size: 11px;
+      color: var(--text-dim);
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+      line-height: 1.4;
+    }
+
+    /* ================= MODALS ================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 6, 8, 0.82);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 120;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: 780px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--panel);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.75);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-header h2 {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--steel);
+    }
+
+    .guide-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .guide-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 11px 12px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .guide-card strong {
+      display: block;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--text);
+      margin-bottom: 5px;
+    }
+
+    .guide-callout {
+      background: var(--accent-soft);
+      border: 1px solid rgba(229, 169, 60, 0.4);
+      border-radius: 3px;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: #f3d79e;
+      margin-bottom: 14px;
+    }
+
+    .test-field-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 12px;
+    }
+
+    .test-field-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .swatch-box {
+      width: 11px;
+      height: 11px;
+      border: 1px solid rgba(255,255,255,0.35);
+      display: inline-block;
+    }
+
+    /* Fullscreen Test Field */
+    .test-field-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      display: none;
+      cursor: none;
+    }
+
+    .test-field-overlay.active {
+      display: block;
+    }
+
+    .test-field-hint {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(11, 12, 14, 0.88);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      padding: 7px 14px;
+      border-radius: 3px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+    }
+
+    .test-field-hint.fade {
+      opacity: 0;
+    }
+
+    /* Global Drag Overlay */
+    .global-drop-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 12, 14, 0.86);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 90;
+      pointer-events: none;
+    }
+
+    .global-drop-overlay.visible {
+      display: flex;
+    }
+
+    .global-drop-box {
+      border: 1px dashed var(--accent);
+      background: var(--panel);
+      padding: 32px 44px;
+      font-family: var(--mono);
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      background: var(--panel-2);
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 8px 13px;
+      border-radius: 3px;
+      font-family: var(--mono);
+      font-size: 12px;
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 0.18s, transform 0.18s;
+      z-index: 150;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+        <path d="M8 1v14M1 8h14" stroke="#8b929e" stroke-width="1"/>
+        <circle cx="8" cy="8" r="3" stroke="#e5a93c" stroke-width="1.2"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <div class="brand-row">
+        <h1>Optical Uniformity Analyzer</h1>
+        <span class="privacy-tag">Client-Side Only / Zero Uploads</span>
+        <span id="demoTag" class="demo-tag">Synthetic Demo</span>
+      </div>
+      <div class="brand-sub">CIE L*a*b* / CIEDE2000 (ΔE00) / CIE 1976 Δu'v' Panel Metrology</div>
+    </div>
+  </div>
+
+  <div class="header-actions">
+    <input type="file" id="fileInput" accept="image/*" hidden />
+    <button id="btnShoot">How to Shoot</button>
+    <button id="btnRead">How to Read</button>
+    <button class="primary" id="btnUpload">Upload Image</button>
+    <button id="btnExport" disabled>Export PNG Report</button>
+  </div>
+</header>
+
+<main class="instrument-grid">
+  <!-- ================= ROW 1 LEFT: PANEL VIEWPORT ================= -->
+  <section class="panel viewport-panel">
+    <div class="panel-header">
+      <span class="panel-title">Panel Viewport</span>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div class="legend-bar" id="legendBar">
+          <span class="val-green">-a* GRN</span>
+          <div class="legend-grad" style="background:linear-gradient(90deg,#38c793,#171a1f,#e6649c);"></div>
+          <span class="val-magenta">+a* MAG</span>
+        </div>
+        <button id="btnToggleOverlays" class="eye-toggle-btn" title="Hide all overlays (Space to peek)" aria-label="Hide all overlays" aria-pressed="false" disabled>
+          <svg id="eyeIconOpen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+          <svg id="eyeIconOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;" aria-hidden="true">
+            <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/>
+            <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/>
+            <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/>
+            <line x1="2" y1="2" x2="22" y2="22"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="clipWarning" class="clip-warning">
+      <span class="mono" style="font-weight:700;">[CLIP]</span>
+      <div id="clipWarningText"></div>
+    </div>
+
+    <div class="stage-wrap" id="stageWrap">
+      <div class="reg-tick reg-tl"></div>
+      <div class="reg-tick reg-tr"></div>
+      <div class="reg-tick reg-bl"></div>
+      <div class="reg-tick reg-br"></div>
+      <div class="raw-badge" id="rawBadge">RAW ORIGINAL</div>
+      <canvas id="mainCanvas"></canvas>
+
+      <div class="empty-drop" id="emptyDrop">
+        <div class="empty-title">Drop Panel Photo / Press Ctrl+V / Upload Image</div>
+        <div class="empty-sub">
+          100% local colorimetric analysis. Frame strictly the active display surface to isolate tint gradients, chromaticity drift, and backlight falloff.
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+          <button class="primary" id="btnUploadEmpty">Upload Image</button>
+          <button id="btnDemoEmpty">Load Synthetic Demo Panel</button>
+          <button id="btnShootEmpty">Fullscreen Test Fields</button>
+        </div>
+        <div class="empty-tips">
+          <div class="empty-tip">
+            <strong>Test Field</strong>
+            Display #C3C3C3 gray in a dim room. Turn OFF HDR, Night Light, and Auto Brightness.
+          </div>
+          <div class="empty-tip">
+            <strong>Distance &amp; Lens</strong>
+            Stand 1.5–2.0 m away, dead center, using a 2x–3x telephoto lens to avoid angle shift.
+          </div>
+          <div class="empty-tip">
+            <strong>Lens Check</strong>
+            No contrast edits. Flip phone 180 deg to confirm tint stays on the same monitor side.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage-footer">
+      <span id="stageHint">Drag corners or edges of the amber frame to isolate the display panel.</span>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span class="mono" id="cropDimReadout">CROP: —</span>
+        <span class="mono" id="imgMeta">NO SOURCE</span>
+        <button id="btnResetCrop" style="padding:3px 8px;min-height:24px;font-size:11px;">Reset Crop</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ROW 1 RIGHT: CONTROLS & METRICS ================= -->
+  <aside class="panel sidebar-panel">
+    <div class="panel-header">
+      <span class="panel-title">Controls</span>
+      <span class="mono" id="clipBadge" style="font-size:11px;color:var(--text-muted);">CLIP: —</span>
+    </div>
+
+    <!-- Visualization Mode Cards with Mini Map Icons -->
+    <div class="sub-block">
+      <div class="sub-header">
+        <span class="sub-label">Visualization Mode</span>
+      </div>
+
+      <div class="mode-cards" id="modeCards">
+        <!-- 1. Zones -->
+        <button class="mode-card active" data-mode="grid" title="Per-zone colorimetric grid with optional pure color wash">
+          <svg viewBox="0 0 24 16" fill="none" aria-hidden="true">
+            <rect x="0.5" y="0.5" width="23" height="15" rx="1.5" fill="#171a1f" stroke="#444b59"/>
+            <rect x="1" y="1" width="7" height="7" fill="#e6649c" fill-opacity="0.55"/>
+            <rect x="8.5" y="1" width="7" height="7" fill="#707885" fill-opacity="0.28"/>
+            <rect x="16" y="1" width="7" height="7" fill="#38c793" fill-opacity="0.5"/>
+            <rect x="1" y="8.5" width="7" height="6.5" fill="#e6649c" fill-opacity="0.35"/>
+            <rect x="8.5" y="8.5" width="7" height="6.5" fill="#38c793" fill-opacity="0.3"/>
+            <rect x="16" y="8.5" width="7" height="6.5" fill="#38c793" fill-opacity="0.65"/>
+            <path d="M8.25 1v14M15.75 1v14M1 8.25h22" stroke="#0b0c0e" stroke-width="0.9"/>
+          </svg>
+          <span>Zones</span>
+        </button>
+
+        <!-- 2. Tint a* -->
+        <button class="mode-card" data-mode="a_map" title="Smooth Green-to-Magenta tint heatmap (CIE a*)">
+          <svg viewBox="0 0 24 16" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="icoTintA" x1="0" y1="0" x2="24" y2="16" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#e6649c"/>
+                <stop offset="50%" stop-color="#2a2f38"/>
+                <stop offset="100%" stop-color="#38c793"/>
+              </linearGradient>
+            </defs>
+            <rect x="0.5" y="0.5" width="23" height="15" rx="1.5" fill="url(#icoTintA)" stroke="#444b59"/>
+          </svg>
+          <span>Tint a*</span>
+        </button>
+
+        <!-- 3. Temp b* -->
+        <button class="mode-card" data-mode="b_map" title="Smooth Cool-Blue to Warm-Amber temperature heatmap (CIE b*)">
+          <svg viewBox="0 0 24 16" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="icoTempB" x1="0" y1="8" x2="24" y2="8" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#5fa8e6"/>
+                <stop offset="50%" stop-color="#2a2f38"/>
+                <stop offset="100%" stop-color="#e5a93c"/>
+              </linearGradient>
+            </defs>
+            <rect x="0.5" y="0.5" width="23" height="15" rx="1.5" fill="url(#icoTempB)" stroke="#444b59"/>
+          </svg>
+          <span>Temp b*</span>
+        </button>
+
+        <!-- 4. Luma L* -->
+        <button class="mode-card" data-mode="l_map" title="Monochrome luminance uniformity contour map (CIE L*)">
+          <svg viewBox="0 0 24 16" fill="none" aria-hidden="true">
+            <defs>
+              <radialGradient id="icoLuma" cx="50%" cy="50%" r="65%">
+                <stop offset="0%" stop-color="#eceef2"/>
+                <stop offset="60%" stop-color="#6b7482"/>
+                <stop offset="100%" stop-color="#171a24"/>
+              </radialGradient>
+            </defs>
+            <rect x="0.5" y="0.5" width="23" height="15" rx="1.5" fill="url(#icoLuma)" stroke="#444b59"/>
+          </svg>
+          <span>Luma L*</span>
+        </button>
+
+        <!-- 5. A vs B -->
+        <button class="mode-card" data-mode="ab" title="Direct two-point eyedropper comparison">
+          <svg viewBox="0 0 24 16" fill="none" aria-hidden="true">
+            <rect x="0.5" y="0.5" width="23" height="15" rx="1.5" fill="#171a1f" stroke="#444b59"/>
+            <line x1="7" y1="6" x2="17" y2="10.5" stroke="#8b929e" stroke-width="1" stroke-dasharray="2 1.5"/>
+            <circle cx="7" cy="6" r="2.3" fill="#e5a93c"/>
+            <circle cx="17" cy="10.5" r="2.3" fill="#38c793"/>
+          </svg>
+          <span>A vs B</span>
+        </button>
+      </div>
+
+      <!-- Gain Slider (1x to 12x, step 0.5) -->
+      <div class="compact-row" id="gainRow">
+        <div class="gain-wrap">
+          <span>GAIN</span>
+          <input type="range" id="gainSlider" min="1" max="12" step="0.5" value="1" />
+          <span id="gainVal" style="color:var(--text);width:34px;text-align:right;">1.0×</span>
+        </div>
+      </div>
+
+      <!-- Lightweight Borderless Utility Row -->
+      <div class="util-row">
+        <div class="util-left" id="zoneToggles">
+          <button id="btnToggleSmooth" class="flat-toggle on" title="Smoothly blend zone tint colors across the panel">
+            <span class="ind-dot"></span>Smooth
+          </button>
+          <button id="btnToggleGridLabels" class="flat-toggle on" title="Show or hide cell borders and Δa*/ΔE badges">
+            <span class="ind-dot"></span>Grid
+          </button>
+        </div>
+        <button id="btnOptionsToggle" class="options-btn" aria-expanded="false">Options ▾</button>
+      </div>
+
+      <!-- Collapsible Options Drawer (Hidden by default) -->
+      <div class="options-drawer" id="optionsDrawer">
+        <div class="opt-line">
+          <span class="opt-label">Grid Resolution</span>
+          <div class="seg-bar" style="width:96px;">
+            <button id="grid5x3" class="active">5×3</button>
+            <button id="grid7x5">7×5</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="opt-line" style="margin-bottom:6px;">
+            <span class="opt-label">Background Filter</span>
+            <span class="mono" id="analyzedAreaReadout" style="font-size:10.5px;color:var(--steel);">Analyzed: —</span>
+          </div>
+          <div class="seg-bar" id="filterModeSeg">
+            <button class="filter-btn active" data-filter="auto">Auto</button>
+            <button class="filter-btn" data-filter="field">Test Field</button>
+            <button class="filter-btn" data-filter="doc">Web / Doc</button>
+            <button class="filter-btn" data-filter="dark">Dark Field</button>
+          </div>
+        </div>
+
+        <div class="fine-tune-body" style="padding-top:2px;">
+          <div class="slider-line">
+            <span>Min BG L*</span>
+            <input type="range" id="lThreshSlider" min="5" max="95" step="1" value="68" />
+            <span id="lThreshVal">68</span>
+          </div>
+          <div class="slider-line">
+            <span>Max BG C*</span>
+            <input type="range" id="cThreshSlider" min="5" max="50" step="1" value="22" />
+            <span id="cThreshVal">22</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Eyedropper Panel -->
+      <div class="ab-panel" id="abPanel">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <span style="color:var(--steel);font-weight:700;">EYEDROPPER (15PX AVG)</span>
+          <div class="seg-bar" style="width:116px;">
+            <button id="pickA" class="active">Pin A</button>
+            <button id="pickB">Pin B</button>
+          </div>
+        </div>
+        <div id="abResults" style="color:var(--text-muted);">
+          Click or tap two points inside the crop box to compare A vs B.
+        </div>
+      </div>
+    </div>
+
+    <!-- Metrics -->
+    <div class="sub-block" style="flex:1;display:flex;flex-direction:column;">
+      <div class="sub-header">
+        <span class="sub-label">
+          Metrics
+          <button class="icon-help-btn" id="btnMetricsHelp" title="How to read metrics and deltas">?</button>
+        </span>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-cell span-2">
+          <span class="m-label">Axis Δa* Spread (Green − / Magenta +)</span>
+          <div class="spread-grid">
+            <span class="spread-axis">HORIZ</span>
+            <div class="spread-item"><small>Left</small><span id="spLeft">—</span></div>
+            <div class="spread-item"><small>Center</small><span>0.0</span></div>
+            <div class="spread-item"><small>Right</small><span id="spRight">—</span></div>
+            <span class="spread-axis">VERT</span>
+            <div class="spread-item"><small>Top</small><span id="spTop">—</span></div>
+            <div class="spread-item"><small>Center</small><span>0.0</span></div>
+            <div class="spread-item"><small>Bottom</small><span id="spBottom">—</span></div>
+          </div>
+        </div>
+
+        <div class="metric-cell">
+          <span class="m-label">Max ΔE2000 (Center)</span>
+          <span class="m-val" id="metricMaxDE">—</span>
+          <span class="m-sub" id="metricMaxDEZ">Worst zone: —</span>
+        </div>
+
+        <div class="metric-cell">
+          <span class="m-label">Max Δu'v' (Center)</span>
+          <span class="m-val" id="metricMaxDUV">—</span>
+          <span class="m-sub">Eye 0.0040 / Spec &lt;=0.020</span>
+        </div>
+
+        <div class="metric-cell">
+          <span class="m-label" id="metricCritLabel">Critical Edge</span>
+          <span class="m-val" id="metricCritVal">—</span>
+          <span class="m-sub" id="metricCritSub">—</span>
+        </div>
+
+        <div class="metric-cell">
+          <span class="m-label">Luminance Drop (Y)</span>
+          <span class="m-val" id="metricLumUnif">—</span>
+          <span class="m-sub">Brightest vs darkest zone</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ================= ROW 2 LEFT: UNIFORMITY PROFILE ================= -->
+  <section class="panel">
+    <div class="panel-header">
+      <span class="panel-title" id="profileTitle">Uniformity Profile — Horizontal (Left 0% → Right 100%)</span>
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+        <div class="seg-bar" style="width:156px;">
+          <button id="axisH" class="active">Horizontal</button>
+          <button id="axisV">Vertical</button>
+        </div>
+        <div class="chart-checks">
+          <label class="chk-label"><input type="checkbox" id="chkCurveA" checked /><span class="swatch-line" style="background:var(--green)"></span>Δa*</label>
+          <label class="chk-label"><input type="checkbox" id="chkCurveB" checked /><span class="swatch-line" style="background:var(--accent)"></span>Δb*</label>
+          <label class="chk-label"><input type="checkbox" id="chkCurveL" /><span class="swatch-line" style="background:var(--steel)"></span>ΔL*</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="chart-wrap">
+      <canvas id="profileCanvas"></canvas>
+    </div>
+
+    <div class="stage-footer" style="margin-top:8px;">
+      <span id="profileHoverInfo" class="mono">Hover or touch chart for slice values</span>
+      <span id="axisCritSummary" class="mono">Worst edge: —</span>
+    </div>
+  </section>
+
+  <!-- ================= ROW 2 RIGHT: ASSESSMENT ================= -->
+  <section class="panel verdict-panel">
+    <div>
+      <div class="panel-header">
+        <span class="panel-title">Assessment</span>
+      </div>
+
+      <!-- Color Tint Uniformity -->
+      <div class="assess-sublabel">Color Tint</div>
+      <div class="tier-bar" id="tierBar">
+        <div class="tier-step" id="tier1">Uniform</div>
+        <div class="tier-step" id="tier2">Borderline</div>
+        <div class="tier-step" id="tier3">Real Tint</div>
+        <div class="tier-step" id="tier4">Severe</div>
+      </div>
+
+      <div class="verdict-headline" id="verdictHeadline">Awaiting Image Input</div>
+      <div class="verdict-body" id="verdictBody">
+        Upload a monitor photo or load the synthetic demo panel to evaluate chromatic uniformity against the 0.0040 trained-eye threshold.
+      </div>
+
+      <div class="verdict-stats">
+        <div>Max ΔE2000: <strong id="vsDE">—</strong></div>
+        <div>Max Δu'v': <strong id="vsDUV">—</strong></div>
+        <div>Critical Edge: <strong id="vsCrit">—</strong></div>
+        <div>L→R / T→B Δa*: <strong id="vsSwings">—</strong></div>
+      </div>
+
+      <div class="assess-divider"></div>
+
+      <!-- Luminance Uniformity -->
+      <div class="assess-sublabel">Luminance Uniformity</div>
+      <div class="tier-bar" id="lumaTierBar">
+        <div class="tier-step" id="lumaTier1">Excellent</div>
+        <div class="tier-step" id="lumaTier2">Good</div>
+        <div class="tier-step" id="lumaTier3">Vignetting</div>
+        <div class="tier-step" id="lumaTier4">Severe</div>
+      </div>
+
+      <div class="verdict-headline" id="lumaHeadline">Awaiting Image Input</div>
+      <div class="verdict-body" id="lumaBody">
+        Scores brightness falloff (relative luminance Y) separately from color tint.
+      </div>
+
+      <div class="verdict-stats">
+        <div>Max Drop (Y): <strong id="lsDrop">—</strong></div>
+        <div>Darkest Zone: <strong id="lsDarkZone">—</strong></div>
+        <div>Darkest Edge: <strong id="lsDarkEdge">—</strong></div>
+        <div>L* Range: <strong id="lsRange">—</strong></div>
+      </div>
+    </div>
+
+    <div class="verdict-footnote">
+      Note: Camera auto-WB, viewing angle, or contrast/black-point edits can inflate absolute ΔE while preserving directional gradients.
+    </div>
+  </section>
+</main>
+
+<!-- ================= MODAL: HOW TO SHOOT ================= -->
+<div class="modal-backdrop" id="shootModal" role="dialog" aria-modal="true" aria-labelledby="shootTitle">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h2 id="shootTitle">How to Shoot / Fullscreen Test Fields</h2>
+      <button id="btnCloseShoot">Close [ESC]</button>
+    </div>
+
+    <div class="guide-grid">
+      <div class="guide-card">
+        <strong>1. Display Preparation</strong>
+        Show 80% Neutral Gray (#C3C3C3) or 100% White at normal brightness (120–200 nits). Turn OFF HDR, Night Light, and Auto Brightness / Auto Color Temp.
+      </div>
+      <div class="guide-card">
+        <strong>2. Distance &amp; Telephoto Lens</strong>
+        Stand 1.5–2.0 m (5–7 ft) away, dead center and perpendicular to the screen, using a 2x–3x optical telephoto lens. Wide-angle close-ups create viewing-angle tint.
+      </div>
+      <div class="guide-card">
+        <strong>3. Dark Room &amp; Camera Lock</strong>
+        Shoot in a dark or evenly dim room with no side window glare. Lock Focus, Exposure (-0.3 EV), and WB. Turn OFF phone HDR, Night Mode, and never boost contrast.
+      </div>
+    </div>
+
+    <div class="guide-callout">
+      <strong>180-Degree Phone Flip Test:</strong> Take a second shot with your phone rotated upside down. If the green/magenta gradient stays on the same physical side of the monitor, it is the panel. If it flips with the phone, it is camera lens shading.
+    </div>
+
+    <div class="test-field-box">
+      <div class="sub-label">Launch Fullscreen Test Field (Click anywhere or press ESC to exit)</div>
+      <div class="test-field-btns">
+        <button class="test-field-btn" data-color="#FFFFFF" data-label="100% White (#FFFFFF)">
+          <span class="swatch-box" style="background:#FFFFFF;"></span>100% White (#FFFFFF)
+        </button>
+        <button class="test-field-btn primary" data-color="#C3C3C3" data-label="80% Neutral Gray (#C3C3C3)">
+          <span class="swatch-box" style="background:#C3C3C3;"></span>80% Neutral Gray (#C3C3C3)
+        </button>
+        <button class="test-field-btn" data-color="#808080" data-label="50% Mid Gray (#808080)">
+          <span class="swatch-box" style="background:#808080;"></span>50% Mid Gray (#808080)
+        </button>
+        <button class="test-field-btn" data-color="#1E1E1E" data-label="Dark IDE Gray (#1E1E1E)">
+          <span class="swatch-box" style="background:#1E1E1E;"></span>Dark IDE Gray (#1E1E1E)
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= MODAL: HOW TO READ ================= -->
+<div class="modal-backdrop" id="readModal" role="dialog" aria-modal="true" aria-labelledby="readTitle">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h2 id="readTitle">How to Read — Metrics, Deltas &amp; Assessment Tiers</h2>
+      <button id="btnCloseRead">Close [ESC]</button>
+    </div>
+
+    <div class="guide-grid">
+      <div class="guide-card">
+        <strong>Δa* (Green − / Magenta +)</strong>
+        CIE Lab green-magenta tint axis relative to screen center. Primary indicator of pink-to-green uniformity gradients on white and gray backgrounds.
+      </div>
+      <div class="guide-card">
+        <strong>Δb* (Blue − / Yellow +)</strong>
+        CIE Lab blue-yellow axis relative to center. Measures warm/cool color temperature drift across the screen.
+      </div>
+      <div class="guide-card">
+        <strong>ΔE2000 (CIEDE2000)</strong>
+        Total perceptual color difference from screen center combining lightness, tint, and temperature. Brightness falloff alone can raise ΔE2000 even if tint is mild. Tint tiers use Δu'v' only.
+      </div>
+      <div class="guide-card">
+        <strong>Δu'v' (CIE 1976 Chromaticity)</strong>
+        Pure color/tint distance independent of brightness. Benchmarks: &lt; 0.0025 uniform / 0.0040 trained-eye threshold / &lt;= 0.0200 typical vendor tolerance.
+      </div>
+      <div class="guide-card">
+        <strong>Luminance Drop (%)</strong>
+        Relative luminance (Y) falloff from the brightest to the darkest zone: (1 − Ymin / Ymax) × 100. Estimates the cd/m² uniformity figure that monitor reviews report. The camera tone curve and lens vignetting add error.
+      </div>
+      <div class="guide-card">
+        <strong>Critical Edge</strong>
+        Automatically inspects all 4 perimeter bands (Left 0–15%, Right 85–100%, Top 0–15%, Bottom 85–100%) and flags the edge with the strongest color shift from center. The profile chart marks the worst edge on its own axis.
+      </div>
+    </div>
+
+    <div class="sub-label" style="margin-bottom:8px;">Color Tint Tiers (Max Δu'v')</div>
+    <div class="guide-grid">
+      <div class="guide-card" style="border-left:2px solid var(--green);">
+        <strong>Tier 1 — Uniform Panel / Likely Placebo</strong>
+        Max Δu'v' &lt; 0.0025. Tight visual uniformity; perceived casts are usually ambient lighting, viewing angle, or white-point adaptation.
+      </div>
+      <div class="guide-card" style="border-left:2px solid var(--accent);">
+        <strong>Tier 2 — Borderline / Trained Eye</strong>
+        Max Δu'v' 0.0025–0.0040. Subtle measurable shift: you either have a very trained eye or are slightly overreaching under critical inspection.
+      </div>
+      <div class="guide-card" style="border-left:2px solid var(--coral);">
+        <strong>Tier 3 — Real Noticeable Tint</strong>
+        Max Δu'v' 0.0040–0.0080. Genuine tint gradient above the 0.0040 trained-eye threshold, noticeable on white/gray pages (though often still inside &lt;= 0.020 vendor specs).
+      </div>
+      <div class="guide-card" style="border-left:2px solid var(--danger);">
+        <strong>Tier 4 — Severe Uniformity Shift</strong>
+        Max Δu'v' &gt;= 0.0080. Strong chromatic non-uniformity clearly visible in everyday use. Verify with a 180-degree phone flip test.
+      </div>
+    </div>
+
+    <div class="sub-label" style="margin-bottom:8px;">Luminance Uniformity Tiers (Y Drop %)</div>
+    <div class="guide-grid">
+      <div class="guide-card" style="border-left:2px solid var(--green);">
+        <strong>Excellent (&lt;= 10% Drop)</strong>
+        Studio-grade backlight uniformity. Brightness drop is virtually invisible even on solid white or gray fields.
+      </div>
+      <div class="guide-card" style="border-left:2px solid var(--blue);">
+        <strong>Good (10–20% Drop)</strong>
+        Solid panel uniformity within typical consumer IPS/VA expectations. Mild corner/edge falloff rarely shows outside test fields.
+      </div>
+      <div class="guide-card" style="border-left:2px solid var(--accent);">
+        <strong>Vignetting (20–30% Drop)</strong>
+        Noticeable edge or corner dimming. May appear as subtle dark borders or uneven gray bands along the screen perimeter.
+      </div>
+      <div class="guide-card" style="border-left:2px solid var(--danger);">
+        <strong>Severe (&gt; 30% Drop)</strong>
+        Heavy brightness falloff or backlight banding. Clearly visible vignetting or dark strips on uniform backgrounds.
+      </div>
+    </div>
+
+    <div class="guide-callout" style="margin-bottom:0;">
+      <strong>Pure Zone-Color Wash Tip:</strong> In <strong>Zones</strong> mode, toggle <strong>Grid</strong> OFF, keep <strong>Gain</strong> at <strong>1.0×</strong> (with <strong>Smooth</strong> ON), and click the <strong>Eye Icon</strong> (or hold Spacebar) to compare the pure colorimetric wash against the raw photo.
+    </div>
+  </div>
+</div>
+
+<!-- Fullscreen Test Field Overlay -->
+<div class="test-field-overlay" id="testFieldOverlay">
+  <div class="test-field-hint" id="testFieldHint">Click anywhere or press ESC to exit</div>
+</div>
+
+<!-- Global Drag Overlay -->
+<div class="global-drop-overlay" id="globalDropOverlay">
+  <div class="global-drop-box">Drop Image to Analyze Panel Uniformity</div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. CIE COLOR SCIENCE: sRGB -> Linear -> XYZ (D65) -> L*a*b* & u'v' -> CIEDE2000
+  // =========================================================================
+
+  const SRGB_LUT = new Float32Array(256);
+  for (let i = 0; i < 256; i++) {
+    const v = i / 255;
+    SRGB_LUT[i] = v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  }
+
+  const XN = 0.95047, YN = 1.00000, ZN = 1.08883;
+  const LAB_EPS = 216 / 24389;
+  const LAB_KAPPA = 24389 / 27;
+
+  function fLab(t) {
+    return t > LAB_EPS ? Math.cbrt(t) : (LAB_KAPPA * t + 16) / 116;
+  }
+
+  function rgbToColorMetrics(r8, g8, b8) {
+    const r = SRGB_LUT[r8 | 0];
+    const g = SRGB_LUT[g8 | 0];
+    const b = SRGB_LUT[b8 | 0];
+
+    const X = r * 0.4124564 + g * 0.3575761 + b * 0.1804375;
+    const Y = r * 0.2126729 + g * 0.7151522 + b * 0.0721750;
+    const Z = r * 0.0193339 + g * 0.1191920 + b * 0.9503041;
+
+    return xyzToColor(X, Y, Z);
+  }
+
+  // Return CIELAB, chroma, u'v' and XYZ for a linear XYZ color (D65, white Y = 1).
+  // u'v' is (0, 0) when X + 15Y + 3Z is 0, so callers skip regions with zero luminance.
+  function xyzToColor(X, Y, Z) {
+    const fx = fLab(X / XN);
+    const fy = fLab(Y / YN);
+    const fz = fLab(Z / ZN);
+
+    const L = 116 * fy - 16;
+    const a = 500 * (fx - fy);
+    const bStar = 200 * (fy - fz);
+    const C = Math.hypot(a, bStar);
+
+    const denom = X + 15 * Y + 3 * Z;
+    const uPrime = denom > 1e-7 ? (4 * X) / denom : 0;
+    const vPrime = denom > 1e-7 ? (9 * Y) / denom : 0;
+
+    return { L, a, b: bStar, C, uPrime, vPrime, X, Y, Z };
+  }
+
+  function deltaE2000(lab1, lab2) {
+    const L1 = lab1.L, a1 = lab1.a, b1 = lab1.b;
+    const L2 = lab2.L, a2 = lab2.a, b2 = lab2.b;
+
+    const C1 = Math.hypot(a1, b1);
+    const C2 = Math.hypot(a2, b2);
+    const Cbar = (C1 + C2) * 0.5;
+    const Cbar7 = Math.pow(Cbar, 7);
+    const G = 0.5 * (1 - Math.sqrt(Cbar7 / (Cbar7 + 6103515625)));
+
+    const a1p = (1 + G) * a1;
+    const a2p = (1 + G) * a2;
+    const C1p = Math.hypot(a1p, b1);
+    const C2p = Math.hypot(a2p, b2);
+
+    const rad2deg = 180 / Math.PI;
+    const deg2rad = Math.PI / 180;
+
+    let h1p = C1p === 0 ? 0 : Math.atan2(b1, a1p) * rad2deg;
+    if (h1p < 0) h1p += 360;
+    let h2p = C2p === 0 ? 0 : Math.atan2(b2, a2p) * rad2deg;
+    if (h2p < 0) h2p += 360;
+
+    const dLp = L2 - L1;
+    const dCp = C2p - C1p;
+
+    let dhp = 0;
+    if (C1p * C2p !== 0) {
+      let diff = h2p - h1p;
+      if (diff > 180) diff -= 360;
+      else if (diff < -180) diff += 360;
+      dhp = diff;
+    }
+    const dHp = 2 * Math.sqrt(C1p * C2p) * Math.sin((dhp * 0.5) * deg2rad);
+
+    const Lbarp = (L1 + L2) * 0.5;
+    const Cbarp = (C1p + C2p) * 0.5;
+
+    let hbarp = h1p + h2p;
+    if (C1p * C2p === 0) {
+      hbarp = h1p + h2p;
+    } else if (Math.abs(h1p - h2p) <= 180) {
+      hbarp = (h1p + h2p) * 0.5;
+    } else if (h1p + h2p < 360) {
+      hbarp = (h1p + h2p + 360) * 0.5;
+    } else {
+      hbarp = (h1p + h2p - 360) * 0.5;
+    }
+
+    const T = 1
+      - 0.17 * Math.cos((hbarp - 30) * deg2rad)
+      + 0.24 * Math.cos((2 * hbarp) * deg2rad)
+      + 0.32 * Math.cos((3 * hbarp + 6) * deg2rad)
+      - 0.20 * Math.cos((4 * hbarp - 63) * deg2rad);
+
+    const dTheta = 30 * Math.exp(-Math.pow((hbarp - 275) / 25, 2));
+    const Cbarp7 = Math.pow(Cbarp, 7);
+    const RC = 2 * Math.sqrt(Cbarp7 / (Cbarp7 + 6103515625));
+    const L50sq = Math.pow(Lbarp - 50, 2);
+    const SL = 1 + (0.015 * L50sq) / Math.sqrt(20 + L50sq);
+    const SC = 1 + 0.045 * Cbarp;
+    const SH = 1 + 0.015 * Cbarp * T;
+    const RT = -Math.sin(2 * dTheta * deg2rad) * RC;
+
+    const termL = dLp / SL;
+    const termC = dCp / SC;
+    const termH = dHp / SH;
+
+    return Math.sqrt(termL * termL + termC * termC + termH * termH + RT * termC * termH);
+  }
+
+  function deltaUV(c1, c2) {
+    return Math.hypot(c1.uPrime - c2.uPrime, c1.vPrime - c2.vPrime);
+  }
+
+  // Return the even integer >= v. The chart draws gridlines at ±max and ±max/2, so both stay whole numbers.
+  function niceAxisMax(v) {
+    return Math.ceil(v / 2) * 2;
+  }
+
+  // Return the percent drop of relative luminance Y from the brightest to the darkest region.
+  function luminanceDropPct(maxY, minY) {
+    return maxY > 0 ? (1 - minY / maxY) * 100 : 0;
+  }
+
+  // Return the color tint tier (1-4) from max Δu'v'. ΔE2000 stays out because it includes ΔL*,
+  // so it would count brightness falloff as tint.
+  function tintTierFor(maxDUV) {
+    if (maxDUV >= 0.0080) return 4;
+    if (maxDUV >= 0.0040) return 3;
+    if (maxDUV >= 0.0025) return 2;
+    return 1;
+  }
+
+  // Return the luminance uniformity tier (1-4) from the Y drop percentage.
+  function lumaTierFor(dropPct) {
+    if (dropPct > 30) return 4;
+    if (dropPct > 20) return 3;
+    if (dropPct > 10) return 2;
+    return 1;
+  }
+
+  // =========================================================================
+  // 2. STATE & DOM
+  // =========================================================================
+
+  const state = {
+    hasImage: false,
+    isDemo: false,
+    fileName: '',
+    origW: 0,
+    origH: 0,
+    workCanvas: document.createElement('canvas'),
+    workW: 0,
+    workH: 0,
+    workData: null,
+    crop: { x: 0.05, y: 0.08, w: 0.90, h: 0.84 },
+    view: { x: 0, y: 0, w: 0, h: 0 },
+    mode: 'grid',           // 'grid' | 'a_map' | 'b_map' | 'l_map' | 'ab'
+    showGridLabels: true,   // Zones: show borders & Δa*/ΔE badges
+    smoothZones: true,      // Zones: smooth wash ON by default
+    overlaysHidden: false,  // Eye icon toggle: hide all overlays completely
+    peekRaw: false,         // Hold Spacebar to momentarily hide all overlays
+    filterMode: 'auto',     // 'auto' | 'field' | 'doc' | 'dark'
+    gridCols: 5,
+    gridRows: 3,
+    gain: 1.0,
+    lThresh: 68,
+    cThresh: 22,
+    effectiveFilter: false,
+    profileAxis: 'H',       // 'H' | 'V'
+    showCurveA: true,
+    showCurveB: true,
+    showCurveL: false,
+    activePick: 'A',
+    pointA: null,
+    pointB: null,
+    analysis: null,
+    dragTarget: null,
+    dragStart: null,
+    cropStart: null,
+    hoverProfileIdx: -1
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const mainCanvas = $('mainCanvas');
+  const mainCtx = mainCanvas.getContext('2d');
+  const profileCanvas = $('profileCanvas');
+  const profileCtx = profileCanvas.getContext('2d');
+  const emptyDrop = $('emptyDrop');
+  const fileInput = $('fileInput');
+  const demoTag = $('demoTag');
+  const globalDropOverlay = $('globalDropOverlay');
+
+  function showToast(msg) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.classList.remove('show'), 2400);
+  }
+
+  // =========================================================================
+  // 3. IMAGE LOADING & SYNTHETIC DEMO PANEL (#C3C3C3)
+  // =========================================================================
+
+  function defaultCrop(isDemo) {
+    return isDemo
+      ? { x: 0.065, y: 0.085, w: 0.87, h: 0.83 }
+      : { x: 0.05, y: 0.08, w: 0.90, h: 0.84 };
+  }
+
+  function loadImageSource(img, isDemo = false, label = '') {
+    state.hasImage = true;
+    state.isDemo = isDemo;
+    state.fileName = label || 'clipboard-photo.png';
+    state.origW = img.naturalWidth || img.width;
+    state.origH = img.naturalHeight || img.height;
+
+    const maxDim = 820;
+    const scale = Math.min(1, maxDim / Math.max(state.origW, state.origH));
+    state.workW = Math.max(16, Math.round(state.origW * scale));
+    state.workH = Math.max(16, Math.round(state.origH * scale));
+
+    state.workCanvas.width = state.workW;
+    state.workCanvas.height = state.workH;
+    const wctx = state.workCanvas.getContext('2d', { willReadFrequently: true });
+    wctx.drawImage(img, 0, 0, state.workW, state.workH);
+    state.workData = wctx.getImageData(0, 0, state.workW, state.workH).data;
+
+    state.crop = defaultCrop(isDemo);
+    state.pointA = null;
+    state.pointB = null;
+
+    emptyDrop.classList.add('hidden');
+    demoTag.classList.toggle('visible', isDemo);
+    $('btnExport').disabled = false;
+    $('btnToggleOverlays').disabled = false;
+    state.overlaysHidden = false;
+    state.peekRaw = false;
+    updateEyeButton();
+    $('imgMeta').textContent = `${state.origW}x${state.origH} / ${state.fileName}`;
+
+    runAnalysis();
+    renderAll();
+  }
+
+  function loadFile(file) {
+    if (!file || !file.type.startsWith('image/')) {
+      showToast('Select a valid image file (JPG, PNG, WEBP)');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => loadImageSource(img, false, file.name);
+      img.onerror = () => showToast('Failed to decode image');
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function generateDemoPanel() {
+    const c = document.createElement('canvas');
+    c.width = 960;
+    c.height = 600;
+    const ctx = c.getContext('2d');
+
+    ctx.fillStyle = '#060709';
+    ctx.fillRect(0, 0, c.width, c.height);
+
+    const sx = 58, sy = 48, sw = 844, sh = 504;
+    const imgData = ctx.createImageData(sw, sh);
+    const d = imgData.data;
+
+    for (let y = 0; y < sh; y++) {
+      const ny = y / (sh - 1);
+      const dy = ny - 0.5;
+      for (let x = 0; x < sw; x++) {
+        const nx = x / (sw - 1);
+        const dx = nx - 0.5;
+
+        const vig = 1 - 0.05 * (dx * dx * 2.0 + dy * dy * 1.8);
+        const base = 195 * vig;
+
+        // Subtle diagonal magenta (top-left) -> green (bottom-right) shift
+        const diag = nx * 0.65 + ny * 0.35;
+        const tlMag = Math.max(0, 1 - diag * 2.0);
+        const brGrn = Math.max(0, (diag - 0.5) * 2.0);
+        const noise = (Math.random() - 0.5) * 1.1;
+
+        const r = base + 2.4 + tlMag * 4.2 - brGrn * 2.8 + noise;
+        const g = base - 1.1 - tlMag * 2.5 + brGrn * 1.9 + noise;
+        const b = base + 0.8 + tlMag * 1.4 - brGrn * 0.9 + noise;
+
+        const idx = (y * sw + x) * 4;
+        d[idx] = Math.max(0, Math.min(255, r));
+        d[idx + 1] = Math.max(0, Math.min(255, g));
+        d[idx + 2] = Math.max(0, Math.min(255, b));
+        d[idx + 3] = 255;
+      }
+    }
+    ctx.putImageData(imgData, sx, sy);
+
+    loadImageSource(c, true, 'synthetic-demo-c3c3c3.png');
+    showToast('Loaded synthetic #C3C3C3 demo panel');
+  }
+
+  // =========================================================================
+  // 4. CORE ANALYSIS ENGINE + 4-MODE FILTER + CRITICAL EDGE
+  // =========================================================================
+
+  function getCropPixelRect() {
+    const x0 = Math.max(0, Math.floor(state.crop.x * state.workW));
+    const y0 = Math.max(0, Math.floor(state.crop.y * state.workH));
+    const x1 = Math.min(state.workW, Math.ceil((state.crop.x + state.crop.w) * state.workW));
+    const y1 = Math.min(state.workH, Math.ceil((state.crop.y + state.crop.h) * state.workH));
+    return { x0, y0, x1, y1, w: Math.max(1, x1 - x0), h: Math.max(1, y1 - y0) };
+  }
+
+  function decideEffectiveFilter(cropPx) {
+    if (state.filterMode === 'field') return { enabled: false, minL: 0, maxC: 999 };
+    if (state.filterMode === 'doc') return { enabled: true, minL: state.lThresh, maxC: state.cThresh };
+    if (state.filterMode === 'dark') return { enabled: true, minL: 4, maxC: Math.max(28, state.cThresh) };
+
+    // 'auto': subsample crop to detect bright page with text/UI vs uniform/dark test field
+    const { x0, y0, x1, y1, w, h } = cropPx;
+    const data = state.workData;
+    const W = state.workW;
+    const stepX = Math.max(1, Math.floor(w / 40));
+    const stepY = Math.max(1, Math.floor(h / 25));
+    let brightCount = 0, darkOrChromaCount = 0, total = 0;
+
+    for (let y = y0; y < y1; y += stepY) {
+      for (let x = x0; x < x1; x += stepX) {
+        const idx = (y * W + x) * 4;
+        const m = rgbToColorMetrics(data[idx], data[idx + 1], data[idx + 2]);
+        total++;
+        if (m.L >= state.lThresh && m.C <= state.cThresh) brightCount++;
+        else darkOrChromaCount++;
+      }
+    }
+    if (total === 0) return { enabled: false, minL: 0, maxC: 999 };
+    const brightRatio = brightCount / total;
+    const darkRatio = darkOrChromaCount / total;
+    if (brightRatio > 0.45 && darkRatio > 0.03) {
+      return { enabled: true, minL: state.lThresh, maxC: state.cThresh };
+    }
+    return { enabled: false, minL: 0, maxC: 999 };
+  }
+
+  const TINT_TIERS = [
+    { name: 'UNIFORM PANEL / LIKELY PLACEBO', desc: 'Panel chromaticity is well within tight visual uniformity. If a cast still seems visible, check ambient lighting, viewing angle, or white-point adaptation.' },
+    { name: 'BORDERLINE / TRAINED EYE', desc: 'A subtle measurable shift exists — above pure noise, below an obvious flaw. You either have a very trained eye or are slightly overreaching under critical inspection.' },
+    { name: 'REAL NOTICEABLE TINT', desc: 'Genuine, visually perceivable tint gradient above the 0.0040 trained-eye threshold. Noticeable on white/gray pages and edge-to-edge reading, though official vendor specs often tolerate up to 0.020.' },
+    { name: 'SEVERE UNIFORMITY SHIFT', desc: 'Strong chromatic non-uniformity clearly visible in normal use. Confirm with a 180-degree phone flip test on an unedited gray field before requesting an exchange.' }
+  ];
+
+  const LUMA_TIERS = [
+    { name: 'EXCELLENT', desc: 'Studio-grade backlight uniformity. Brightness drop is virtually invisible even on solid white or gray fields.' },
+    { name: 'GOOD', desc: 'Solid panel uniformity within typical consumer IPS/VA expectations. Mild corner/edge falloff rarely shows outside full-screen test fields.' },
+    { name: 'VIGNETTING', desc: 'Noticeable edge or corner dimming. May appear as subtle dark borders or uneven gray bands along the screen perimeter.' },
+    { name: 'SEVERE', desc: 'Heavy brightness falloff or backlight banding (>30% luminance drop). Clearly visible vignetting or dark strips on uniform backgrounds.' }
+  ];
+
+  function runAnalysis() {
+    if (!state.hasImage || !state.workData) return;
+
+    const cropPx = getCropPixelRect();
+    const { x0, y0, x1, y1, w, h } = cropPx;
+    const flt = decideEffectiveFilter(cropPx);
+    state.effectiveFilter = flt;
+
+    const data = state.workData;
+    const W = state.workW;
+    const cols = state.gridCols;
+    const rows = state.gridRows;
+    const totalZones = cols * rows;
+
+    // Regions average linear XYZ, then convert. A per-pixel mean of u'v' would let black
+    // pixels (u'v' = 0, 0) at a bezel pull a region's chromaticity and fake a tint.
+    const zSumX = new Float64Array(totalZones);
+    const zSumY = new Float64Array(totalZones);
+    const zSumZ = new Float64Array(totalZones);
+    const zCount = new Uint32Array(totalZones);
+
+    const bins = 100;
+    const hSumX = new Float64Array(bins), hSumY = new Float64Array(bins), hSumZ = new Float64Array(bins), hCount = new Uint32Array(bins);
+    const vSumX = new Float64Array(bins), vSumY = new Float64Array(bins), vSumZ = new Float64Array(bins), vCount = new Uint32Array(bins);
+
+    let totalPixels = 0;
+    let validPixels = 0;
+    let clippedPixels = 0;
+    const step = (w * h > 280000) ? 2 : 1;
+
+    for (let y = y0; y < y1; y += step) {
+      const rIdx = Math.min(rows - 1, Math.floor(((y - y0) / h) * rows));
+      const vbIdx = Math.min(bins - 1, Math.floor(((y - y0) / h) * bins));
+      const rowOffset = y * W;
+
+      for (let x = x0; x < x1; x += step) {
+        const idx = (rowOffset + x) * 4;
+        const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+
+        totalPixels++;
+        if (r === 255 || g === 255 || b === 255) clippedPixels++;
+
+        const m = rgbToColorMetrics(r, g, b);
+        if (flt.enabled && (m.L < flt.minL || m.C > flt.maxC)) continue;
+
+        validPixels++;
+
+        const cIdx = Math.min(cols - 1, Math.floor(((x - x0) / w) * cols));
+        const z = rIdx * cols + cIdx;
+        zSumX[z] += m.X;
+        zSumY[z] += m.Y;
+        zSumZ[z] += m.Z;
+        zCount[z]++;
+
+        const hbIdx = Math.min(bins - 1, Math.floor(((x - x0) / w) * bins));
+        hSumX[hbIdx] += m.X; hSumY[hbIdx] += m.Y; hSumZ[hbIdx] += m.Z; hCount[hbIdx]++;
+        vSumX[vbIdx] += m.X; vSumY[vbIdx] += m.Y; vSumZ[vbIdx] += m.Z; vCount[vbIdx]++;
+      }
+    }
+
+    const zones = [];
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const z = r * cols + c;
+        const cnt = zCount[z];
+        // A zone with zero luminance (all black) has no chromaticity and is skipped like an empty zone.
+        if (cnt > 0 && zSumY[z] > 0) {
+          zones.push({ r, c, cnt, ...xyzToColor(zSumX[z] / cnt, zSumY[z] / cnt, zSumZ[z] / cnt) });
+        } else {
+          zones.push({ r, c, cnt: 0, L: 0, a: 0, b: 0, uPrime: 0, vPrime: 0, Y: 0 });
+        }
+      }
+    }
+
+    const centerIdx = Math.floor(rows / 2) * cols + Math.floor(cols / 2);
+    let center = zones[centerIdx];
+    if (!center || center.cnt === 0) {
+      const validZones = zones.filter(z => z.cnt > 0);
+      center = validZones.length > 0
+        ? validZones[Math.floor(validZones.length / 2)]
+        : { L: 79, a: 0, b: 0, uPrime: 0.1978, vPrime: 0.4683, Y: 0.549, cnt: 0 };
+    }
+
+    let maxDE = 0, maxDEZone = null;
+    let maxDUV = 0;
+    let maxL = -Infinity, minL = Infinity;
+    let maxY = -Infinity, minY = Infinity, minYZone = null;
+
+    for (const z of zones) {
+      if (z.cnt === 0) continue;
+      z.dA = z.a - center.a;
+      z.dB = z.b - center.b;
+      z.dL = z.L - center.L;
+      z.dYPct = center.Y > 0 ? (z.Y / center.Y - 1) * 100 : 0;
+      z.dE = deltaE2000(z, center);
+      z.dUV = deltaUV(z, center);
+
+      if (z.dE > maxDE) { maxDE = z.dE; maxDEZone = z; }
+      if (z.dUV > maxDUV) maxDUV = z.dUV;
+      if (z.L > maxL) maxL = z.L;
+      if (z.L < minL) minL = z.L;
+      if (z.Y > maxY) maxY = z.Y;
+      if (z.Y < minY) { minY = z.Y; minYZone = z; }
+    }
+
+    const buildProfile = (sX, sY, sZ, cntArr) => {
+      const out = [];
+      for (let i = 0; i < bins; i++) {
+        if (cntArr[i] > 0 && sY[i] > 0) {
+          const col = xyzToColor(sX[i] / cntArr[i], sY[i] / cntArr[i], sZ[i] / cntArr[i]);
+          out.push({ pct: i + 0.5, valid: true, ...col, dL: col.L - center.L, dA: col.a - center.a, dB: col.b - center.b });
+        } else {
+          out.push({ pct: i + 0.5, valid: false, dL: 0, dA: 0, dB: 0 });
+        }
+      }
+      return out;
+    };
+
+    const profileH = buildProfile(hSumX, hSumY, hSumZ, hCount);
+    const profileV = buildProfile(vSumX, vSumY, vSumZ, vCount);
+
+    const evalEdge = (prof, startPct, endPct, name, shortLabel, axis, bandStart, bandEnd) => {
+      let sX = 0, sY = 0, sZ = 0, n = 0;
+      for (const p of prof) {
+        if (p.valid && p.pct >= startPct && p.pct <= endPct) {
+          sX += p.X; sY += p.Y; sZ += p.Z; n++;
+        }
+      }
+      if (n === 0) return null;
+      const avg = xyzToColor(sX / n, sY / n, sZ / n);
+      const dA = avg.a - center.a;
+      const dB = avg.b - center.b;
+      const dL = avg.L - center.L;
+      const dYPct = center.Y > 0 ? (avg.Y / center.Y - 1) * 100 : 0;
+      const dE = deltaE2000(avg, center);
+      const score = Math.abs(dA) * 1.4 + dE * 0.4;
+      return { name, shortLabel, axis, bandStart, bandEnd, avgY: avg.Y, dA, dB, dL, dYPct, dE, score };
+    };
+
+    const leftEdge = evalEdge(profileH, 0, 15, 'LEFT (0-15%)', 'Left', 'H', 0, 15);
+    const rightEdge = evalEdge(profileH, 85, 100, 'RIGHT (85-100%)', 'Right', 'H', 85, 100);
+    const topEdge = evalEdge(profileV, 0, 15, 'TOP (0-15%)', 'Top', 'V', 0, 15);
+    const bottomEdge = evalEdge(profileV, 85, 100, 'BOTTOM (85-100%)', 'Bottom', 'V', 85, 100);
+
+    const allEdges = [leftEdge, rightEdge, topEdge, bottomEdge].filter(Boolean);
+    let criticalEdge = null;
+    let darkestEdge = null;
+    for (const e of allEdges) {
+      if (!criticalEdge || e.score > criticalEdge.score) criticalEdge = e;
+      if (!darkestEdge || e.avgY < darkestEdge.avgY) darkestEdge = e;
+    }
+
+    const critH = [leftEdge, rightEdge].filter(Boolean).sort((a, b) => b.score - a.score)[0] || null;
+    const critV = [topEdge, bottomEdge].filter(Boolean).sort((a, b) => b.score - a.score)[0] || null;
+
+    const clipPct = totalPixels > 0 ? (clippedPixels / totalPixels) * 100 : 0;
+    const validPct = totalPixels > 0 ? (validPixels / totalPixels) * 100 : 0;
+    const lumDropPct = minY < Infinity ? luminanceDropPct(maxY, minY) : 0;
+
+    const tier = tintTierFor(maxDUV);
+    const { name: tierName, desc: tierDesc } = TINT_TIERS[tier - 1];
+    const lumaTier = lumaTierFor(lumDropPct);
+    const { name: lumaTierName, desc: lumaTierDesc } = LUMA_TIERS[lumaTier - 1];
+
+    state.analysis = {
+      zones, center, profileH, profileV,
+      leftEdge, rightEdge, topEdge, bottomEdge,
+      criticalEdge, darkestEdge, critH, critV,
+      maxDE, maxDEZone, maxDUV,
+      minL, maxL, minYZone,
+      clipPct, validPct, lumDropPct,
+      tier, tierName, tierDesc,
+      lumaTier, lumaTierName, lumaTierDesc,
+      cropPx
+    };
+
+    updateMetricsUI();
+    updateABComparison();
+  }
+
+  // =========================================================================
+  // 5. METRICS & ASSESSMENT UI
+  // =========================================================================
+
+  function fmtSigned(v, digits = 2) {
+    if (v === null || v === undefined || Number.isNaN(v)) return '—';
+    return (v >= 0 ? '+' : '') + v.toFixed(digits);
+  }
+
+  function tintClass(v, thresh = 0.45) {
+    if (v === null || v === undefined) return '';
+    return v < -thresh ? 'val-green' : v > thresh ? 'val-magenta' : '';
+  }
+
+  function tintWord(v) {
+    if (v === null || v === undefined) return 'neutral';
+    return v < -0.45 ? 'Green' : v > 0.45 ? 'Magenta' : 'Neutral';
+  }
+
+  function describeZonePos(z, cols, rows) {
+    if (!z) return '—';
+    const vPos = z.r === 0 ? 'Top' : z.r === rows - 1 ? 'Bottom' : 'Mid';
+    const hPos = z.c === 0 ? 'Left' : z.c === cols - 1 ? 'Right' : 'Center';
+    const label = (vPos === 'Mid' && hPos === 'Center') ? 'Center' : `${vPos}-${hPos}`;
+    return `${label} C${z.c + 1}/R${z.r + 1}`;
+  }
+
+  function updateMetricsUI() {
+    const an = state.analysis;
+    if (!an) return;
+
+    const origCropW = Math.round(state.crop.w * state.origW);
+    const origCropH = Math.round(state.crop.h * state.origH);
+    $('cropDimReadout').textContent = `CROP: ${origCropW}x${origCropH}`;
+
+    $('analyzedAreaReadout').textContent = `Analyzed: ${an.validPct.toFixed(1)}%`;
+    $('clipBadge').textContent = `CLIP: ${an.clipPct.toFixed(1)}%`;
+    $('clipBadge').style.color = an.clipPct > 15 ? 'var(--accent)' : 'var(--text-muted)';
+
+    const warn = $('clipWarning');
+    if (an.clipPct > 15) {
+      warn.classList.add('visible');
+      $('clipWarningText').innerHTML =
+        `High highlight clipping (${an.clipPct.toFixed(1)}% pixels at 255). Shoot an unedited #C3C3C3 gray field for cleanest absolute ΔE.`;
+    } else {
+      warn.classList.remove('visible');
+    }
+
+    const setSpread = (id, edge) => {
+      const el = $(id);
+      if (!edge) { el.textContent = '—'; el.className = ''; return; }
+      el.textContent = fmtSigned(edge.dA, 1);
+      el.className = tintClass(edge.dA);
+    };
+    setSpread('spLeft', an.leftEdge);
+    setSpread('spRight', an.rightEdge);
+    setSpread('spTop', an.topEdge);
+    setSpread('spBottom', an.bottomEdge);
+
+    $('metricMaxDE').textContent = an.maxDE.toFixed(2);
+    $('metricMaxDE').className = 'm-val ' + (an.maxDE >= 3.5 ? 'val-danger' : an.maxDE >= 1.5 ? 'val-amber' : 'val-green');
+    $('metricMaxDEZ').textContent = an.maxDEZone
+      ? `Worst zone: C${an.maxDEZone.c + 1} / R${an.maxDEZone.r + 1}`
+      : 'Worst zone: —';
+
+    $('metricMaxDUV').textContent = an.maxDUV.toFixed(4);
+    $('metricMaxDUV').className = 'm-val ' + (
+      an.maxDUV >= 0.0080 ? 'val-danger' :
+      an.maxDUV >= 0.0040 ? 'val-coral' :
+      an.maxDUV >= 0.0025 ? 'val-amber' : 'val-green'
+    );
+
+    if (an.criticalEdge) {
+      const ce = an.criticalEdge;
+      $('metricCritLabel').textContent = `Critical Edge: ${ce.shortLabel}`;
+      $('metricCritVal').textContent = `Δa* ${fmtSigned(ce.dA, 2)}`;
+      $('metricCritVal').className = 'm-val ' + tintClass(ce.dA);
+      $('metricCritSub').textContent = `${ce.name} / ${tintWord(ce.dA)}`;
+    } else {
+      $('metricCritLabel').textContent = 'Critical Edge';
+      $('metricCritVal').textContent = '—';
+      $('metricCritSub').textContent = '—';
+    }
+
+    $('metricLumUnif').textContent = `${an.lumDropPct.toFixed(1)}%`;
+
+    const axisCrit = state.profileAxis === 'H' ? an.critH : an.critV;
+    const axisWord = state.profileAxis === 'H' ? 'horizontal' : 'vertical';
+    $('axisCritSummary').innerHTML = axisCrit
+      ? `Worst ${axisWord} edge ${axisCrit.name}: <strong class="${tintClass(axisCrit.dA)}">Δa* ${fmtSigned(axisCrit.dA, 2)}</strong>`
+      : 'Worst edge: —';
+
+    for (let i = 1; i <= 4; i++) {
+      const el = $(`tier${i}`);
+      el.className = 'tier-step' + (an.tier === i ? ` active-t${i}` : '');
+    }
+
+    $('verdictHeadline').textContent = `TIER ${an.tier} — ${an.tierName}`;
+    $('verdictBody').textContent = an.validPct < 3
+      ? 'Too few pixels passed the background filter. Switch Background Filter to "Test Field" or "Dark Field".'
+      : an.tierDesc;
+
+    const hSwing = (an.leftEdge && an.rightEdge) ? fmtSigned(an.rightEdge.dA - an.leftEdge.dA, 2) : '—';
+    const vSwing = (an.topEdge && an.bottomEdge) ? fmtSigned(an.bottomEdge.dA - an.topEdge.dA, 2) : '—';
+
+    $('vsDE').textContent = an.maxDE.toFixed(2);
+    $('vsDUV').textContent = an.maxDUV.toFixed(4);
+    $('vsCrit').textContent = an.criticalEdge ? `${an.criticalEdge.shortLabel} (${fmtSigned(an.criticalEdge.dA, 2)})` : '—';
+    $('vsSwings').textContent = `${hSwing} / ${vSwing}`;
+
+    for (let i = 1; i <= 4; i++) {
+      $(`lumaTier${i}`).className = 'tier-step' + (an.lumaTier === i ? ` active-l${i}` : '');
+    }
+    $('lumaHeadline').textContent = `${an.lumaTierName} — ${an.lumDropPct.toFixed(1)}% LUMINANCE DROP`;
+    $('lumaBody').textContent = an.validPct < 3
+      ? 'Too few pixels passed the background filter to score luminance uniformity.'
+      : an.lumaTierDesc;
+
+    $('lsDrop').textContent = `${an.lumDropPct.toFixed(1)}%`;
+    $('lsDarkZone').textContent = an.minYZone
+      ? `${describeZonePos(an.minYZone, state.gridCols, state.gridRows)} (${fmtSigned(an.minYZone.dYPct, 1)}%)`
+      : '—';
+    $('lsDarkEdge').textContent = an.darkestEdge
+      ? `${an.darkestEdge.shortLabel} (${fmtSigned(an.darkestEdge.dYPct, 1)}%)`
+      : '—';
+    $('lsRange').textContent = an.minL < Infinity
+      ? `${an.minL.toFixed(1)} – ${an.maxL.toFixed(1)}`
+      : '—';
+  }
+
+  // =========================================================================
+  // 6. EYEDROPPER A vs B
+  // =========================================================================
+
+  function samplePoint(normPt) {
+    if (!normPt || !state.workData) return null;
+    const cx = Math.round(normPt.x * state.workW);
+    const cy = Math.round(normPt.y * state.workH);
+    const rad = 15;
+    const W = state.workW, H = state.workH;
+    const data = state.workData;
+    const flt = state.effectiveFilter;
+
+    let sX = 0, sY = 0, sZ = 0, n = 0;
+    for (let dy = -rad; dy <= rad; dy++) {
+      const y = cy + dy;
+      if (y < 0 || y >= H) continue;
+      for (let dx = -rad; dx <= rad; dx++) {
+        if (dx * dx + dy * dy > rad * rad) continue;
+        const x = cx + dx;
+        if (x < 0 || x >= W) continue;
+        const idx = (y * W + x) * 4;
+        const m = rgbToColorMetrics(data[idx], data[idx + 1], data[idx + 2]);
+        if (flt && flt.enabled && (m.L < flt.minL || m.C > flt.maxC)) continue;
+        sX += m.X; sY += m.Y; sZ += m.Z; n++;
+      }
+    }
+    if (n === 0 || sY === 0) return null;
+    return { ...xyzToColor(sX / n, sY / n, sZ / n), n };
+  }
+
+  function updateABComparison() {
+    const el = $('abResults');
+    if (!state.pointA && !state.pointB) {
+      el.innerHTML = 'Click or tap two points inside the crop box to compare A vs B.';
+      return;
+    }
+    const sa = samplePoint(state.pointA);
+    const sb = samplePoint(state.pointB);
+    let html = '';
+
+    if (sa) html += `<div class="ab-row"><span>PIN A</span><span>L ${sa.L.toFixed(1)} / a ${fmtSigned(sa.a, 1)} / b ${fmtSigned(sa.b, 1)}</span></div>`;
+    else if (state.pointA) html += `<div class="ab-row"><span>PIN A</span><span class="val-amber">masked</span></div>`;
+
+    if (sb) html += `<div class="ab-row"><span>PIN B</span><span>L ${sb.L.toFixed(1)} / a ${fmtSigned(sb.a, 1)} / b ${fmtSigned(sb.b, 1)}</span></div>`;
+    else if (state.pointB) html += `<div class="ab-row"><span>PIN B</span><span class="val-amber">masked</span></div>`;
+
+    if (sa && sb) {
+      const dA = sb.a - sa.a;
+      const dB = sb.b - sa.b;
+      const dL = sb.L - sa.L;
+      const dE = deltaE2000(sa, sb);
+      const dUV = deltaUV(sa, sb);
+      html += `<div class="ab-row" style="color:var(--text);"><strong>B−A (Δa / Δb / ΔL)</strong><strong class="${tintClass(dA)}">${fmtSigned(dA, 2)} / ${fmtSigned(dB, 2)} / ${fmtSigned(dL, 2)}</strong></div>`;
+      html += `<div class="ab-row" style="color:var(--text);"><strong>ΔE2000 / Δu'v'</strong><strong>${dE.toFixed(2)} / ${dUV.toFixed(4)}</strong></div>`;
+    }
+    el.innerHTML = html;
+  }
+
+  // =========================================================================
+  // 7. RENDERING: VIEWPORT CANVAS (INCLUDING PURE ZONE-COLOR & SMOOTH WASH)
+  // =========================================================================
+
+  function resizeCanvasHiDPI(canvas) {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(1, Math.round(rect.width * dpr));
+    const h = Math.max(1, Math.round(rect.height * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { w: rect.width, h: rect.height };
+  }
+
+  const heatCanvas = document.createElement('canvas');
+  const zoneWashCanvas = document.createElement('canvas');
+
+  function zoneColorRGBA(dA, gain) {
+    // At 1x gain, produces a subtle true-to-life tinting wash; scales smoothly up to 12x
+    const mag = Math.abs(dA);
+    const alpha = Math.min(0.68, (mag * 0.038 * gain));
+    if (dA < 0) return [56, 199, 147, alpha];
+    return [230, 100, 156, alpha];
+  }
+
+  function buildHeatmap() {
+    const an = state.analysis;
+    if (!an) return null;
+    const { x0, y0, w, h } = an.cropPx;
+    const scale = Math.min(1, 320 / Math.max(w, h));
+    const hw = Math.max(8, Math.round(w * scale));
+    const hh = Math.max(8, Math.round(h * scale));
+
+    heatCanvas.width = hw;
+    heatCanvas.height = hh;
+    const hctx = heatCanvas.getContext('2d');
+    const out = hctx.createImageData(hw, hh);
+    const od = out.data;
+
+    const data = state.workData;
+    const W = state.workW;
+    const center = an.center;
+    const gain = state.gain;
+    const mode = state.mode;
+    const flt = state.effectiveFilter;
+
+    for (let y = 0; y < hh; y++) {
+      const sy = y0 + Math.floor((y / hh) * h);
+      const rowOff = sy * W;
+      for (let x = 0; x < hw; x++) {
+        const sx = x0 + Math.floor((x / hw) * w);
+        const sIdx = (rowOff + sx) * 4;
+        const m = rgbToColorMetrics(data[sIdx], data[sIdx + 1], data[sIdx + 2]);
+        const oIdx = (y * hw + x) * 4;
+
+        if (flt && flt.enabled && (m.L < flt.minL || m.C > flt.maxC)) {
+          od[oIdx] = 14; od[oIdx + 1] = 16; od[oIdx + 2] = 20; od[oIdx + 3] = 218;
+          continue;
+        }
+
+        if (mode === 'a_map') {
+          const v = Math.max(-1, Math.min(1, ((m.a - center.a) * gain) / 10));
+          if (v < 0) {
+            const t = -v;
+            od[oIdx] = Math.round(23 * (1 - t) + 56 * t);
+            od[oIdx + 1] = Math.round(26 * (1 - t) + 199 * t);
+            od[oIdx + 2] = Math.round(31 * (1 - t) + 147 * t);
+          } else {
+            const t = v;
+            od[oIdx] = Math.round(23 * (1 - t) + 230 * t);
+            od[oIdx + 1] = Math.round(26 * (1 - t) + 100 * t);
+            od[oIdx + 2] = Math.round(31 * (1 - t) + 156 * t);
+          }
+          od[oIdx + 3] = 228;
+        } else if (mode === 'b_map') {
+          const v = Math.max(-1, Math.min(1, ((m.b - center.b) * gain) / 14));
+          if (v < 0) {
+            const t = -v;
+            od[oIdx] = Math.round(23 * (1 - t) + 95 * t);
+            od[oIdx + 1] = Math.round(26 * (1 - t) + 168 * t);
+            od[oIdx + 2] = Math.round(31 * (1 - t) + 230 * t);
+          } else {
+            const t = v;
+            od[oIdx] = Math.round(23 * (1 - t) + 229 * t);
+            od[oIdx + 1] = Math.round(26 * (1 - t) + 169 * t);
+            od[oIdx + 2] = Math.round(31 * (1 - t) + 60 * t);
+          }
+          od[oIdx + 3] = 228;
+        } else if (mode === 'l_map') {
+          const v = Math.max(-1, Math.min(1, ((m.L - center.L) * gain) / 18));
+          const norm = (v + 1) * 0.5;
+          od[oIdx] = Math.round(16 + 224 * Math.pow(norm, 1.1));
+          od[oIdx + 1] = Math.round(20 + 212 * norm);
+          od[oIdx + 2] = Math.round(38 + 192 * norm);
+          od[oIdx + 3] = 228;
+        }
+      }
+    }
+    hctx.putImageData(out, 0, 0);
+    return heatCanvas;
+  }
+
+  function renderMainCanvas() {
+    const { w: cw, h: ch } = resizeCanvasHiDPI(mainCanvas);
+    mainCtx.clearRect(0, 0, cw, ch);
+    if (!state.hasImage) return;
+
+    const pad = 16;
+    const scale = Math.min((cw - pad * 2) / state.workW, (ch - pad * 2) / state.workH);
+    const drawW = state.workW * scale;
+    const drawH = state.workH * scale;
+    const drawX = (cw - drawW) * 0.5;
+    const drawY = (ch - drawH) * 0.5;
+    state.view = { x: drawX, y: drawY, w: drawW, h: drawH };
+
+    mainCtx.drawImage(state.workCanvas, drawX, drawY, drawW, drawH);
+
+    // When Eye icon is toggled OFF or Spacebar is held, show 100% raw unobstructed photo
+    const isRawView = state.overlaysHidden || state.peekRaw;
+    if (isRawView) return;
+
+    const cx = drawX + state.crop.x * drawW;
+    const cy = drawY + state.crop.y * drawH;
+    const crw = state.crop.w * drawW;
+    const crh = state.crop.h * drawH;
+
+    // Dim outside crop
+    mainCtx.fillStyle = 'rgba(7, 8, 10, 0.72)';
+    mainCtx.fillRect(drawX, drawY, drawW, cy - drawY);
+    mainCtx.fillRect(drawX, cy + crh, drawW, (drawY + drawH) - (cy + crh));
+    mainCtx.fillRect(drawX, cy, cx - drawX, crh);
+    mainCtx.fillRect(cx + crw, cy, (drawX + drawW) - (cx + crw), crh);
+
+    const an = state.analysis;
+    if (an) {
+      if (state.mode === 'a_map' || state.mode === 'b_map' || state.mode === 'l_map') {
+        const hm = buildHeatmap();
+        if (hm) {
+          mainCtx.imageSmoothingEnabled = true;
+          mainCtx.drawImage(hm, cx, cy, crw, crh);
+        }
+      } else if (state.mode === 'grid') {
+        const cols = state.gridCols;
+        const rows = state.gridRows;
+        const cellW = crw / cols;
+        const cellH = crh / rows;
+
+        // 1) Render zone color wash (either Smooth interpolated or crisp per-cell)
+        if (state.smoothZones) {
+          zoneWashCanvas.width = cols;
+          zoneWashCanvas.height = rows;
+          const zctx = zoneWashCanvas.getContext('2d');
+          zctx.clearRect(0, 0, cols, rows);
+          for (const z of an.zones) {
+            if (z.cnt === 0) continue;
+            const [r, g, b, a] = zoneColorRGBA(z.dA, state.gain);
+            zctx.fillStyle = `rgba(${r},${g},${b},${a})`;
+            zctx.fillRect(z.c, z.r, 1, 1);
+          }
+          mainCtx.save();
+          mainCtx.beginPath();
+          mainCtx.rect(cx, cy, crw, crh);
+          mainCtx.clip();
+          mainCtx.imageSmoothingEnabled = true;
+          mainCtx.imageSmoothingQuality = 'high';
+          mainCtx.filter = 'blur(14px)';
+          mainCtx.drawImage(zoneWashCanvas, cx - 16, cy - 16, crw + 32, crh + 32);
+          mainCtx.filter = 'none';
+          mainCtx.restore();
+        } else {
+          for (const z of an.zones) {
+            if (z.cnt === 0) continue;
+            const zx = cx + z.c * cellW;
+            const zy = cy + z.r * cellH;
+            const [r, g, b, a] = zoneColorRGBA(z.dA, state.gain);
+            mainCtx.fillStyle = `rgba(${r},${g},${b},${a})`;
+            mainCtx.fillRect(zx, zy, cellW, cellH);
+          }
+        }
+
+        // 2) Render Grid Borders & Δa*/ΔE Badges only when Grid & Labels is ON
+        if (state.showGridLabels) {
+          const fontSize = Math.max(9.5, Math.min(12.5, cellW / 7.4));
+          for (const z of an.zones) {
+            const zx = cx + z.c * cellW;
+            const zy = cy + z.r * cellH;
+            const isCenter = (z.r === Math.floor(rows / 2) && z.c === Math.floor(cols / 2));
+
+            let stroke = 'rgba(197, 208, 222, 0.22)';
+            if (isCenter) {
+              stroke = 'rgba(229, 169, 60, 0.92)';
+            } else if (z.cnt > 0) {
+              if (z.dA < -0.35) stroke = 'rgba(56, 199, 147, 0.72)';
+              else if (z.dA > 0.35) stroke = 'rgba(230, 100, 156, 0.72)';
+            }
+
+            mainCtx.strokeStyle = stroke;
+            mainCtx.lineWidth = isCenter ? 1.5 : 1;
+            mainCtx.strokeRect(zx + 0.5, zy + 0.5, cellW - 1, cellH - 1);
+
+            mainCtx.textAlign = 'center';
+            mainCtx.textBaseline = 'middle';
+            const midX = zx + cellW * 0.5;
+            const midY = zy + cellH * 0.5;
+
+            const pillW = Math.min(cellW - 6, 72);
+            const pillH = fontSize * 2.5;
+            mainCtx.fillStyle = 'rgba(11, 12, 14, 0.82)';
+            mainCtx.fillRect(midX - pillW / 2, midY - pillH / 2, pillW, pillH);
+
+            if (z.cnt === 0) {
+              mainCtx.fillStyle = '#8b929e';
+              mainCtx.font = `600 ${fontSize}px monospace`;
+              mainCtx.fillText('—', midX, midY);
+            } else if (isCenter) {
+              mainCtx.fillStyle = '#e5a93c';
+              mainCtx.font = `700 ${fontSize}px monospace`;
+              mainCtx.fillText('CENTER', midX, midY - fontSize * 0.52);
+              mainCtx.fillStyle = '#eceef2';
+              mainCtx.font = `500 ${fontSize - 1}px monospace`;
+              mainCtx.fillText(`a* ${fmtSigned(z.a, 1)}`, midX, midY + fontSize * 0.58);
+            } else {
+              mainCtx.fillStyle = z.dA < -0.35 ? '#38c793' : z.dA > 0.35 ? '#e6649c' : '#eceef2';
+              mainCtx.font = `700 ${fontSize}px monospace`;
+              mainCtx.fillText(`Δa ${fmtSigned(z.dA, 1)}`, midX, midY - fontSize * 0.52);
+              mainCtx.fillStyle = '#c5d0de';
+              mainCtx.font = `500 ${fontSize - 1}px monospace`;
+              mainCtx.fillText(`ΔE ${z.dE.toFixed(1)}`, midX, midY + fontSize * 0.58);
+            }
+          }
+        }
+      }
+    }
+
+    // Precision Amber Crop Frame & Corner Handles
+    mainCtx.strokeStyle = '#e5a93c';
+    mainCtx.lineWidth = 1.5;
+    mainCtx.strokeRect(cx, cy, crw, crh);
+
+    const corners = [[cx, cy], [cx + crw, cy], [cx, cy + crh], [cx + crw, cy + crh]];
+    for (const [hx, hy] of corners) {
+      mainCtx.fillStyle = '#0b0c0e';
+      mainCtx.strokeStyle = '#e5a93c';
+      mainCtx.lineWidth = 2;
+      mainCtx.fillRect(hx - 5, hy - 5, 10, 10);
+      mainCtx.strokeRect(hx - 5, hy - 5, 10, 10);
+    }
+
+    // Eyedropper Pins
+    if (state.mode === 'ab') {
+      const drawPin = (pt, label, color) => {
+        if (!pt) return;
+        const px = drawX + pt.x * drawW;
+        const py = drawY + pt.y * drawH;
+        const radPx = Math.max(10, 15 * scale);
+        mainCtx.strokeStyle = color;
+        mainCtx.lineWidth = 1.5;
+        mainCtx.beginPath();
+        mainCtx.arc(px, py, radPx, 0, Math.PI * 2);
+        mainCtx.stroke();
+
+        mainCtx.fillStyle = color;
+        mainCtx.fillRect(px - 8, py - 8, 16, 16);
+        mainCtx.fillStyle = '#0b0c0e';
+        mainCtx.font = '700 11px monospace';
+        mainCtx.textAlign = 'center';
+        mainCtx.textBaseline = 'middle';
+        mainCtx.fillText(label, px, py + 0.5);
+      };
+      drawPin(state.pointA, 'A', '#e5a93c');
+      drawPin(state.pointB, 'B', '#38c793');
+    }
+  }
+
+  function renderProfileChart(targetCanvas = profileCanvas, axisOverride = null) {
+    const isOffscreen = targetCanvas !== profileCanvas;
+    let w, h, ctx;
+    if (isOffscreen) {
+      w = targetCanvas.width;
+      h = targetCanvas.height;
+      ctx = targetCanvas.getContext('2d');
+      ctx.fillStyle = '#08090b';
+      ctx.fillRect(0, 0, w, h);
+    } else {
+      const dims = resizeCanvasHiDPI(profileCanvas);
+      w = dims.w; h = dims.h;
+      ctx = profileCtx;
+      ctx.clearRect(0, 0, w, h);
+    }
+
+    const axis = axisOverride || state.profileAxis;
+    const padL = 40, padR = 14, padT = 18, padB = 26;
+    const plotW = w - padL - padR;
+    const plotH = h - padT - padB;
+    const zeroY = padT + plotH * 0.5;
+
+    const an = state.analysis;
+    const prof = an ? (axis === 'H' ? an.profileH : an.profileV) : null;
+    const crit = an ? (axis === 'H' ? an.critH : an.critV) : null;
+
+    if (crit) {
+      const bx0 = padL + (crit.bandStart / 100) * plotW;
+      const bw = ((crit.bandEnd - crit.bandStart) / 100) * plotW;
+      const isGreen = crit.dA < 0;
+      ctx.fillStyle = isGreen ? 'rgba(56, 199, 147, 0.08)' : 'rgba(230, 100, 156, 0.08)';
+      ctx.fillRect(bx0, padT, bw, plotH);
+      ctx.strokeStyle = isGreen ? 'rgba(56, 199, 147, 0.4)' : 'rgba(230, 100, 156, 0.4)';
+      ctx.setLineDash([3, 3]);
+      const borderX = crit.bandStart === 0 ? bx0 + bw : bx0;
+      ctx.beginPath();
+      ctx.moveTo(borderX, padT);
+      ctx.lineTo(borderX, padT + plotH);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = isGreen ? '#38c793' : '#e6649c';
+      ctx.font = '700 9.5px monospace';
+      ctx.textAlign = crit.bandStart === 0 ? 'left' : 'right';
+      ctx.fillText('WORST EDGE', crit.bandStart === 0 ? bx0 + 4 : bx0 + bw - 4, padT + 10);
+    }
+
+    let maxAbs = 4;
+    if (prof) {
+      for (const p of prof) {
+        if (!p.valid) continue;
+        if (state.showCurveA) maxAbs = Math.max(maxAbs, Math.abs(p.dA) * 1.25);
+        if (state.showCurveB) maxAbs = Math.max(maxAbs, Math.abs(p.dB) * 1.25);
+        if (state.showCurveL) maxAbs = Math.max(maxAbs, Math.abs(p.dL) * 1.15);
+      }
+    }
+    maxAbs = niceAxisMax(maxAbs);
+
+    const yFor = (val) => zeroY - (val / maxAbs) * (plotH * 0.46);
+    const xFor = (pct) => padL + (pct / 100) * plotW;
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+    ctx.lineWidth = 1;
+    ctx.font = '10px monospace';
+    ctx.fillStyle = '#8b929e';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+
+    for (const t of [-maxAbs, -maxAbs / 2, 0, maxAbs / 2, maxAbs]) {
+      const y = yFor(t);
+      ctx.beginPath();
+      ctx.moveTo(padL, y);
+      ctx.lineTo(padL + plotW, y);
+      ctx.stroke();
+      ctx.fillText((t > 0 ? '+' : '') + t.toFixed(0), padL - 6, y);
+    }
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.beginPath();
+    ctx.moveTo(padL, zeroY);
+    ctx.lineTo(padL + plotW, zeroY);
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    for (const pct of [0, 25, 50, 75, 100]) {
+      ctx.fillText(`${pct}%`, xFor(pct), padT + plotH + 7);
+    }
+
+    if (!prof) return;
+    const pts = prof.filter(p => p.valid);
+    if (pts.length < 2) return;
+
+    if (state.showCurveA) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(padL, padT, plotW, zeroY - padT);
+      ctx.clip();
+      ctx.beginPath();
+      ctx.moveTo(xFor(pts[0].pct), zeroY);
+      for (const p of pts) ctx.lineTo(xFor(p.pct), yFor(p.dA));
+      ctx.lineTo(xFor(pts[pts.length - 1].pct), zeroY);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(230, 100, 156, 0.22)';
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(padL, zeroY, plotW, padT + plotH - zeroY);
+      ctx.clip();
+      ctx.beginPath();
+      ctx.moveTo(xFor(pts[0].pct), zeroY);
+      for (const p of pts) ctx.lineTo(xFor(p.pct), yFor(p.dA));
+      ctx.lineTo(xFor(pts[pts.length - 1].pct), zeroY);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(56, 199, 147, 0.22)';
+      ctx.fill();
+      ctx.restore();
+
+      ctx.lineWidth = 2;
+      for (let i = 1; i < pts.length; i++) {
+        const p0 = pts[i - 1], p1 = pts[i];
+        ctx.strokeStyle = ((p0.dA + p1.dA) * 0.5 < 0) ? '#38c793' : '#e6649c';
+        ctx.beginPath();
+        ctx.moveTo(xFor(p0.pct), yFor(p0.dA));
+        ctx.lineTo(xFor(p1.pct), yFor(p1.dA));
+        ctx.stroke();
+      }
+    }
+
+    if (state.showCurveB) {
+      ctx.strokeStyle = 'rgba(229, 169, 60, 0.85)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      pts.forEach((p, i) => {
+        const x = xFor(p.pct), y = yFor(p.dB);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+
+    if (state.showCurveL) {
+      ctx.strokeStyle = 'rgba(197, 208, 222, 0.85)';
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      pts.forEach((p, i) => {
+        const x = xFor(p.pct), y = yFor(p.dL);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    if (!isOffscreen && state.hoverProfileIdx >= 0 && state.hoverProfileIdx < prof.length) {
+      const hp = prof[state.hoverProfileIdx];
+      if (hp && hp.valid) {
+        const hx = xFor(hp.pct);
+        ctx.strokeStyle = 'rgba(236, 238, 242, 0.45)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(hx, padT);
+        ctx.lineTo(hx, padT + plotH);
+        ctx.stroke();
+      }
+    }
+  }
+
+  function renderAll() {
+    renderMainCanvas();
+    renderProfileChart();
+  }
+
+  // =========================================================================
+  // 8. EXPORT 1400PX PNG REPORT (NO MIDDLE DOTS, NO NUMBERED PREFIXES)
+  // =========================================================================
+
+  function exportPNGReport() {
+    if (!state.hasImage || !state.analysis) return;
+    const an = state.analysis;
+    const W = 1400, H = 920;
+    const out = document.createElement('canvas');
+    out.width = W;
+    out.height = H;
+    const ctx = out.getContext('2d');
+
+    ctx.fillStyle = '#0b0c0e';
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.fillStyle = '#eceef2';
+    ctx.font = 'bold 20px monospace';
+    ctx.fillText('OPTICAL UNIFORMITY ANALYZER — REPORT', 32, 42);
+    ctx.fillStyle = '#8b929e';
+    ctx.font = '12.5px monospace';
+    ctx.fillText(`SOURCE: ${state.fileName} (${state.origW}x${state.origH}) / GRID: ${state.gridCols}x${state.gridRows} / GAIN: ${state.gain.toFixed(1)}x / ANALYZED: ${an.validPct.toFixed(1)}% / CLIP: ${an.clipPct.toFixed(1)}%`, 32, 64);
+
+    // Viewport snapshot
+    ctx.fillStyle = '#121417';
+    ctx.fillRect(32, 84, 896, 520);
+    ctx.strokeStyle = '#23272f';
+    ctx.strokeRect(32, 84, 896, 520);
+    ctx.drawImage(mainCanvas, 40, 92, 880, 504);
+
+    // Profile snapshot
+    ctx.fillStyle = '#c5d0de';
+    ctx.font = 'bold 11.5px monospace';
+    ctx.fillText(state.profileAxis === 'H' ? 'UNIFORMITY PROFILE — HORIZONTAL (LEFT 0% → RIGHT 100%)' : 'UNIFORMITY PROFILE — VERTICAL (TOP 0% → BOTTOM 100%)', 32, 628);
+    const profOff = document.createElement('canvas');
+    profOff.width = 896;
+    profOff.height = 224;
+    renderProfileChart(profOff, state.profileAxis);
+    ctx.drawImage(profOff, 32, 638);
+    ctx.strokeStyle = '#23272f';
+    ctx.strokeRect(32, 638, 896, 224);
+
+    // Right column
+    ctx.fillStyle = '#121417';
+    ctx.fillRect(952, 84, 416, 778);
+    ctx.strokeStyle = '#23272f';
+    ctx.strokeRect(952, 84, 416, 778);
+
+    let y = 114;
+    const drawMetric = (label, val, sub = '') => {
+      ctx.fillStyle = '#8b929e';
+      ctx.font = 'bold 10px monospace';
+      ctx.fillText(label.toUpperCase(), 974, y);
+      y += 22;
+      ctx.fillStyle = '#eceef2';
+      ctx.font = 'bold 18px monospace';
+      ctx.fillText(val, 974, y);
+      y += 16;
+      if (sub) {
+        ctx.fillStyle = '#8b929e';
+        ctx.font = '11px monospace';
+        ctx.fillText(sub, 974, y);
+        y += 24;
+      } else {
+        y += 12;
+      }
+    };
+
+    const wrapText = (str, x, startY, maxW, lineH) => {
+      const words = str.split(' ');
+      let line = '', cyPos = startY;
+      for (const w of words) {
+        const test = line + w + ' ';
+        if (ctx.measureText(test).width > maxW) {
+          ctx.fillText(line, x, cyPos);
+          line = w + ' ';
+          cyPos += lineH;
+        } else {
+          line = test;
+        }
+      }
+      if (line) {
+        ctx.fillText(line, x, cyPos);
+        cyPos += lineH;
+      }
+      return cyPos;
+    };
+
+    const lStr = an.leftEdge ? fmtSigned(an.leftEdge.dA, 1) : '—';
+    const rStr = an.rightEdge ? fmtSigned(an.rightEdge.dA, 1) : '—';
+    const tStr = an.topEdge ? fmtSigned(an.topEdge.dA, 1) : '—';
+    const bStr = an.bottomEdge ? fmtSigned(an.bottomEdge.dA, 1) : '—';
+
+    drawMetric('Axis Δa* Spread (L / C / R)', `${lStr} / 0.0 / ${rStr}`, `Top / Center / Bottom: ${tStr} / 0.0 / ${bStr}`);
+    drawMetric('Max ΔE2000 (From Center)', an.maxDE.toFixed(2), an.maxDEZone ? `Worst Zone: C${an.maxDEZone.c + 1} / R${an.maxDEZone.r + 1}` : '');
+    drawMetric('Max Δu\'v\' (From Center)', an.maxDUV.toFixed(4), 'Trained eye 0.0040 / Spec <=0.020');
+    drawMetric('Critical Edge', an.criticalEdge ? `Δa* ${fmtSigned(an.criticalEdge.dA, 2)}` : '—', an.criticalEdge ? `${an.criticalEdge.name} / ${tintWord(an.criticalEdge.dA)}` : '');
+    drawMetric('Luminance Drop (Y)', `${an.lumDropPct.toFixed(1)}%`, `L* range: ${an.minL.toFixed(1)} - ${an.maxL.toFixed(1)}`);
+
+    // Color Tint Verdict
+    ctx.strokeStyle = '#23272f';
+    ctx.beginPath();
+    ctx.moveTo(974, y + 2);
+    ctx.lineTo(1344, y + 2);
+    ctx.stroke();
+    y += 22;
+
+    ctx.fillStyle = '#e5a93c';
+    ctx.font = 'bold 11.5px monospace';
+    ctx.fillText(`COLOR TINT: TIER ${an.tier} — ${an.tierName}`, 974, y);
+    ctx.fillStyle = '#cfd5df';
+    ctx.font = '12px sans-serif';
+    y = wrapText(an.tierDesc, 974, y + 20, 368, 17);
+
+    // Luminance Uniformity Verdict
+    y += 10;
+    ctx.strokeStyle = '#23272f';
+    ctx.beginPath();
+    ctx.moveTo(974, y);
+    ctx.lineTo(1344, y);
+    ctx.stroke();
+    y += 20;
+
+    ctx.fillStyle = '#5fa8e6';
+    ctx.font = 'bold 11.5px monospace';
+    ctx.fillText(`LUMINANCE: ${an.lumaTierName} (${an.lumDropPct.toFixed(1)}% Y DROP)`, 974, y);
+    ctx.fillStyle = '#cfd5df';
+    ctx.font = '12px sans-serif';
+    wrapText(an.lumaTierDesc, 974, y + 20, 368, 17);
+
+    ctx.fillStyle = '#5e6572';
+    ctx.font = '11px monospace';
+    ctx.fillText('CLIENT-SIDE ONLY / OPTICAL UNIFORMITY ANALYZER', 32, 896);
+
+    const link = document.createElement('a');
+    link.download = `optical-uniformity-report-${Date.now()}.png`;
+    link.href = out.toDataURL('image/png');
+    link.click();
+    showToast('Exported 1400px PNG report');
+  }
+
+  // =========================================================================
+  // 9. POINTER EVENTS (DESKTOP + TOUCH)
+  // =========================================================================
+
+  function getCanvasPos(e, canvas) {
+    const rect = canvas.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
+  function hitTestCrop(px, py) {
+    const { x: vx, y: vy, w: vw, h: vh } = state.view;
+    if (vw <= 0) return null;
+    const cx = vx + state.crop.x * vw;
+    const cy = vy + state.crop.y * vh;
+    const crw = state.crop.w * vw;
+    const crh = state.crop.h * vh;
+    const r = 18;
+
+    if (Math.hypot(px - cx, py - cy) <= r) return 'tl';
+    if (Math.hypot(px - (cx + crw), py - cy) <= r) return 'tr';
+    if (Math.hypot(px - cx, py - (cy + crh)) <= r) return 'bl';
+    if (Math.hypot(px - (cx + crw), py - (cy + crh)) <= r) return 'br';
+
+    const edge = 12;
+    if (py >= cy && py <= cy + crh && Math.abs(px - cx) <= edge) return 'l';
+    if (py >= cy && py <= cy + crh && Math.abs(px - (cx + crw)) <= edge) return 'r';
+    if (px >= cx && px <= cx + crw && Math.abs(py - cy) <= edge) return 't';
+    if (px >= cx && px <= cx + crw && Math.abs(py - (cy + crh)) <= edge) return 'b';
+
+    if (state.mode !== 'ab' && px > cx && px < cx + crw && py > cy && py < cy + crh) return 'move';
+    return null;
+  }
+
+  mainCanvas.addEventListener('pointerdown', (e) => {
+    if (!state.hasImage) return;
+    const pos = getCanvasPos(e, mainCanvas);
+    const hit = hitTestCrop(pos.x, pos.y);
+
+    if (hit) {
+      e.preventDefault();
+      state.dragTarget = hit;
+      state.dragStart = pos;
+      state.cropStart = { ...state.crop };
+      if (mainCanvas.setPointerCapture) mainCanvas.setPointerCapture(e.pointerId);
+      return;
+    }
+
+    if (state.mode === 'ab') {
+      const { x: vx, y: vy, w: vw, h: vh } = state.view;
+      const nx = (pos.x - vx) / vw;
+      const ny = (pos.y - vy) / vh;
+      if (nx >= state.crop.x && nx <= state.crop.x + state.crop.w &&
+          ny >= state.crop.y && ny <= state.crop.y + state.crop.h) {
+        if (state.activePick === 'A') {
+          state.pointA = { x: nx, y: ny };
+          state.activePick = 'B';
+          $('pickA').classList.remove('active');
+          $('pickB').classList.add('active');
+        } else {
+          state.pointB = { x: nx, y: ny };
+          state.activePick = 'A';
+          $('pickB').classList.remove('active');
+          $('pickA').classList.add('active');
+        }
+        updateABComparison();
+        renderMainCanvas();
+      }
+    }
+  });
+
+  let rafPending = false;
+  mainCanvas.addEventListener('pointermove', (e) => {
+    if (!state.hasImage) return;
+    const pos = getCanvasPos(e, mainCanvas);
+
+    if (!state.dragTarget) {
+      const hit = hitTestCrop(pos.x, pos.y);
+      const cursors = {
+        tl: 'nwse-resize', br: 'nwse-resize',
+        tr: 'nesw-resize', bl: 'nesw-resize',
+        l: 'ew-resize', r: 'ew-resize',
+        t: 'ns-resize', b: 'ns-resize',
+        move: 'move'
+      };
+      mainCanvas.style.cursor = hit ? cursors[hit] : (state.mode === 'ab' ? 'crosshair' : 'default');
+      return;
+    }
+
+    e.preventDefault();
+    const { w: vw, h: vh } = state.view;
+    const dx = (pos.x - state.dragStart.x) / vw;
+    const dy = (pos.y - state.dragStart.y) / vh;
+    const s = state.cropStart;
+    const minSize = 0.08;
+
+    let x = s.x, y = s.y, w = s.w, h = s.h;
+    const t = state.dragTarget;
+
+    if (t === 'move') {
+      x = Math.max(0, Math.min(1 - w, s.x + dx));
+      y = Math.max(0, Math.min(1 - h, s.y + dy));
+    } else {
+      if (t.includes('l')) {
+        const nx = Math.max(0, Math.min(s.x + s.w - minSize, s.x + dx));
+        w = (s.x + s.w) - nx;
+        x = nx;
+      }
+      if (t.includes('r')) w = Math.max(minSize, Math.min(1 - s.x, s.w + dx));
+      if (t.includes('t')) {
+        const ny = Math.max(0, Math.min(s.y + s.h - minSize, s.y + dy));
+        h = (s.y + s.h) - ny;
+        y = ny;
+      }
+      if (t.includes('b')) h = Math.max(minSize, Math.min(1 - s.y, s.h + dy));
+    }
+
+    state.crop = { x, y, w, h };
+
+    if (!rafPending) {
+      rafPending = true;
+      requestAnimationFrame(() => {
+        rafPending = false;
+        runAnalysis();
+        renderAll();
+      });
+    }
+  });
+
+  function endDrag(e) {
+    if (state.dragTarget) {
+      state.dragTarget = null;
+      if (e && mainCanvas.releasePointerCapture) {
+        try { mainCanvas.releasePointerCapture(e.pointerId); } catch {}
+      }
+      runAnalysis();
+      renderAll();
+    }
+  }
+  mainCanvas.addEventListener('pointerup', endDrag);
+  mainCanvas.addEventListener('pointercancel', endDrag);
+
+  function updateProfileReadout(e) {
+    if (!state.analysis) return;
+    const rect = profileCanvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const padL = 40, padR = 14;
+    const plotW = rect.width - padL - padR;
+    const idx = Math.floor(((x - padL) / plotW) * 100);
+    const prof = state.profileAxis === 'H' ? state.analysis.profileH : state.analysis.profileV;
+    const axisChar = state.profileAxis === 'H' ? 'X' : 'Y';
+    if (idx >= 0 && idx < 100 && prof[idx].valid) {
+      state.hoverProfileIdx = idx;
+      const p = prof[idx];
+      $('profileHoverInfo').textContent =
+        `${axisChar} ${idx}% / Δa* ${fmtSigned(p.dA, 2)} / Δb* ${fmtSigned(p.dB, 2)} / ΔL* ${fmtSigned(p.dL, 2)}`;
+    } else {
+      state.hoverProfileIdx = -1;
+    }
+    renderProfileChart();
+  }
+
+  profileCanvas.addEventListener('pointermove', updateProfileReadout);
+  profileCanvas.addEventListener('pointerdown', updateProfileReadout);
+  profileCanvas.addEventListener('pointerleave', () => {
+    state.hoverProfileIdx = -1;
+    $('profileHoverInfo').textContent = 'Hover or touch chart for slice values';
+    renderProfileChart();
+  });
+
+  // =========================================================================
+  // 10. CONTROLS, COMPARE RAW, MODALS, FULLSCREEN TEST FIELDS, DRAG & PASTE
+  // =========================================================================
+
+  $('btnUpload').onclick = () => fileInput.click();
+  $('btnUploadEmpty').onclick = () => fileInput.click();
+  $('btnDemoEmpty').onclick = generateDemoPanel;
+  $('btnExport').onclick = exportPNGReport;
+  $('btnResetCrop').onclick = () => {
+    if (!state.hasImage) return;
+    state.crop = defaultCrop(state.isDemo);
+    runAnalysis();
+    renderAll();
+  };
+  fileInput.onchange = (e) => {
+    if (e.target.files[0]) loadFile(e.target.files[0]);
+    fileInput.value = '';
+  };
+
+  // Eye Icon Overlay Toggle + Spacebar Peek
+  function updateEyeButton() {
+    const isRaw = state.overlaysHidden || state.peekRaw;
+    const btn = $('btnToggleOverlays');
+    btn.classList.toggle('active', state.overlaysHidden);
+    btn.setAttribute('aria-pressed', String(state.overlaysHidden));
+    btn.title = state.overlaysHidden ? 'Show overlays' : 'Hide all overlays (Space to peek)';
+    btn.setAttribute('aria-label', state.overlaysHidden ? 'Show overlays' : 'Hide all overlays');
+    $('eyeIconOpen').style.display = isRaw ? 'none' : 'block';
+    $('eyeIconOff').style.display = isRaw ? 'block' : 'none';
+    $('rawBadge').classList.toggle('visible', isRaw);
+  }
+
+  $('btnToggleOverlays').onclick = () => {
+    if (!state.hasImage) return;
+    state.overlaysHidden = !state.overlaysHidden;
+    updateEyeButton();
+    renderMainCanvas();
+  };
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' && state.hasImage && !e.repeat &&
+        !shootModal.classList.contains('open') && !readModal.classList.contains('open') &&
+        !testFieldOverlay.classList.contains('active')) {
+      e.preventDefault();
+      state.peekRaw = true;
+      updateEyeButton();
+      renderMainCanvas();
+    }
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'Space' && state.peekRaw) {
+      state.peekRaw = false;
+      updateEyeButton();
+      renderMainCanvas();
+    }
+  });
+
+  // Modals
+  const shootModal = $('shootModal');
+  const readModal = $('readModal');
+  const testFieldOverlay = $('testFieldOverlay');
+  const testFieldHint = $('testFieldHint');
+  let hintTimer = null;
+
+  $('btnShoot').onclick = () => shootModal.classList.add('open');
+  $('btnShootEmpty').onclick = () => shootModal.classList.add('open');
+  $('btnCloseShoot').onclick = () => shootModal.classList.remove('open');
+  shootModal.addEventListener('click', (e) => { if (e.target === shootModal) shootModal.classList.remove('open'); });
+
+  $('btnRead').onclick = () => readModal.classList.add('open');
+  $('btnMetricsHelp').onclick = () => readModal.classList.add('open');
+  $('btnCloseRead').onclick = () => readModal.classList.remove('open');
+  readModal.addEventListener('click', (e) => { if (e.target === readModal) readModal.classList.remove('open'); });
+
+  function exitTestField() {
+    testFieldOverlay.classList.remove('active');
+    clearTimeout(hintTimer);
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  }
+
+  document.querySelectorAll('.test-field-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      shootModal.classList.remove('open');
+      testFieldOverlay.style.background = btn.dataset.color;
+      testFieldOverlay.classList.add('active');
+      testFieldHint.textContent = `${btn.dataset.label} — Click anywhere or press ESC to exit`;
+      testFieldHint.classList.remove('fade');
+      clearTimeout(hintTimer);
+      hintTimer = setTimeout(() => testFieldHint.classList.add('fade'), 2200);
+      if (testFieldOverlay.requestFullscreen) testFieldOverlay.requestFullscreen().catch(() => {});
+    });
+  });
+
+  testFieldOverlay.addEventListener('click', exitTestField);
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement && testFieldOverlay.classList.contains('active')) {
+      testFieldOverlay.classList.remove('active');
+    }
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (testFieldOverlay.classList.contains('active')) exitTestField();
+      else {
+        shootModal.classList.remove('open');
+        readModal.classList.remove('open');
+      }
+    }
+  });
+
+  // Global Drag & Drop
+  let dragDepth = 0;
+  window.addEventListener('dragenter', (e) => {
+    e.preventDefault();
+    dragDepth++;
+    globalDropOverlay.classList.add('visible');
+  });
+  window.addEventListener('dragover', (e) => e.preventDefault());
+  window.addEventListener('dragleave', (e) => {
+    e.preventDefault();
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth === 0) globalDropOverlay.classList.remove('visible');
+  });
+  window.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dragDepth = 0;
+    globalDropOverlay.classList.remove('visible');
+    const file = e.dataTransfer && e.dataTransfer.files[0];
+    if (file) loadFile(file);
+  });
+
+  // Clipboard Paste
+  window.addEventListener('paste', (e) => {
+    const items = e.clipboardData && e.clipboardData.items;
+    if (!items) return;
+    for (const item of items) {
+      if (item.type.startsWith('image/')) {
+        const file = item.getAsFile();
+        if (file) {
+          loadFile(file);
+          showToast('Image pasted from clipboard');
+          break;
+        }
+      }
+    }
+  });
+
+  function updateLegend() {
+    const bar = $('legendBar');
+    if (state.mode === 'b_map') {
+      bar.innerHTML = `<span style="color:var(--blue)">-b* BLU</span><div class="legend-grad" style="background:linear-gradient(90deg,#5fa8e6,#171a1f,#e5a93c);"></div><span class="val-amber">+b* YEL</span>`;
+    } else if (state.mode === 'l_map') {
+      bar.innerHTML = `<span style="color:var(--text-muted)">-L* DARK</span><div class="legend-grad" style="background:linear-gradient(90deg,#101426,#768090,#eceef2);"></div><span>+L* BRIGHT</span>`;
+    } else {
+      bar.innerHTML = `<span class="val-green">-a* GRN</span><div class="legend-grad" style="background:linear-gradient(90deg,#38c793,#171a1f,#e6649c);"></div><span class="val-magenta">+a* MAG</span>`;
+    }
+  }
+
+  document.querySelectorAll('.mode-card').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.mode-card').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.mode = btn.dataset.mode;
+      $('zoneToggles').classList.toggle('hidden', state.mode !== 'grid');
+      $('gainRow').style.display = state.mode === 'ab' ? 'none' : 'flex';
+      $('abPanel').classList.toggle('visible', state.mode === 'ab');
+      $('stageHint').textContent = state.mode === 'ab'
+        ? 'Click or tap inside the crop box to place Pin A and Pin B.'
+        : 'Drag corners or edges of the amber frame to isolate the display panel.';
+      updateLegend();
+      renderMainCanvas();
+    });
+  });
+
+  // Options Drawer toggle (collapsed by default)
+  $('btnOptionsToggle').onclick = () => {
+    const drawer = $('optionsDrawer');
+    const isOpen = drawer.classList.toggle('open');
+    const btn = $('btnOptionsToggle');
+    btn.classList.toggle('open', isOpen);
+    btn.setAttribute('aria-expanded', String(isOpen));
+    btn.textContent = isOpen ? 'Options ▴' : 'Options ▾';
+  };
+
+  // Zones toggles: Smooth (ON by default) + Grid
+  $('btnToggleGridLabels').onclick = () => {
+    state.showGridLabels = !state.showGridLabels;
+    $('btnToggleGridLabels').classList.toggle('on', state.showGridLabels);
+    renderMainCanvas();
+  };
+
+  $('btnToggleSmooth').onclick = () => {
+    state.smoothZones = !state.smoothZones;
+    $('btnToggleSmooth').classList.toggle('on', state.smoothZones);
+    renderMainCanvas();
+  };
+
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.filterMode = btn.dataset.filter;
+      runAnalysis();
+      renderAll();
+    });
+  });
+
+  $('grid5x3').onclick = () => {
+    state.gridCols = 5; state.gridRows = 3;
+    $('grid5x3').classList.add('active');
+    $('grid7x5').classList.remove('active');
+    runAnalysis(); renderAll();
+  };
+  $('grid7x5').onclick = () => {
+    state.gridCols = 7; state.gridRows = 5;
+    $('grid7x5').classList.add('active');
+    $('grid5x3').classList.remove('active');
+    runAnalysis(); renderAll();
+  };
+
+  $('axisH').onclick = () => {
+    state.profileAxis = 'H';
+    $('axisH').classList.add('active');
+    $('axisV').classList.remove('active');
+    $('profileTitle').textContent = 'Uniformity Profile — Horizontal (Left 0% → Right 100%)';
+    updateMetricsUI();
+    renderProfileChart();
+  };
+  $('axisV').onclick = () => {
+    state.profileAxis = 'V';
+    $('axisV').classList.add('active');
+    $('axisH').classList.remove('active');
+    $('profileTitle').textContent = 'Uniformity Profile — Vertical (Top 0% → Bottom 100%)';
+    updateMetricsUI();
+    renderProfileChart();
+  };
+
+  $('gainSlider').oninput = (e) => {
+    state.gain = Number(e.target.value);
+    $('gainVal').textContent = `${state.gain.toFixed(1)}×`;
+    renderMainCanvas();
+  };
+
+  $('pickA').onclick = () => {
+    state.activePick = 'A';
+    $('pickA').classList.add('active');
+    $('pickB').classList.remove('active');
+  };
+  $('pickB').onclick = () => {
+    state.activePick = 'B';
+    $('pickB').classList.add('active');
+    $('pickA').classList.remove('active');
+  };
+
+  $('lThreshSlider').oninput = (e) => {
+    state.lThresh = Number(e.target.value);
+    $('lThreshVal').textContent = state.lThresh;
+    runAnalysis(); renderAll();
+  };
+  $('cThreshSlider').oninput = (e) => {
+    state.cThresh = Number(e.target.value);
+    $('cThreshVal').textContent = state.cThresh;
+    runAnalysis(); renderAll();
+  };
+
+  $('chkCurveA').onchange = (e) => { state.showCurveA = e.target.checked; renderProfileChart(); };
+  $('chkCurveB').onchange = (e) => { state.showCurveB = e.target.checked; renderProfileChart(); };
+  $('chkCurveL').onchange = (e) => { state.showCurveL = e.target.checked; renderProfileChart(); };
+
+  window.addEventListener('resize', () => renderAll());
+
+  renderAll();
+})();
+</script>
+</body>
+</html>

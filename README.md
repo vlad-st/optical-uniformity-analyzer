@@ -1,0 +1,113 @@
+# Optical Uniformity Analyzer
+
+Estimate the color tint and brightness uniformity of a monitor from one photo of a uniform test field. The tool is a single HTML file that runs in your browser. The page makes no network requests, so your photos stay on your device.
+
+**Live version:** https://vlad-st.github.io/optical-uniformity-analyzer/
+
+## Metrics
+
+Every value compares a zone with the center zone of the cropped panel.
+
+| Metric | Description |
+| --- | --- |
+| Δa* | Green (−) to magenta (+) shift on the CIELAB a* axis. |
+| Δb* | Blue (−) to yellow (+) shift on the CIELAB b* axis. |
+| ΔE2000 | Total perceptual color difference (CIEDE2000). Includes lightness. |
+| Δu'v' | Chromaticity distance in the CIE 1976 u'v' diagram. Independent of brightness. |
+| Luminance drop | (1 − Ymin / Ymax) × 100 across zones, where Y is relative luminance. |
+| Critical edge | The perimeter band (outer 15% on each side) with the strongest color shift, scored as 1.4 × abs(Δa*) + 0.4 × ΔE2000. |
+
+## Take the photo
+
+1. Show a full-screen uniform field at normal brightness (120–200 nits). Click **How to Shoot** in the tool to open 100% white (#FFFFFF), 80% gray (#C3C3C3), 50% gray (#808080) or dark gray (#1E1E1E) full screen. Use 80% gray unless you test a specific level.
+2. Turn off HDR, Night Light, auto brightness and auto color temperature.
+3. Dim the room and remove glare from windows and lamps.
+4. Stand 1.5–2.0 m from the screen, centered and square to it. Use a 2x–3x telephoto lens. Wide-angle close-ups add viewing-angle tint.
+5. Lock focus, exposure (about −0.3 EV) and white balance. Turn off phone HDR and Night Mode.
+6. Leave the photo unedited. Contrast and black-point edits change the measured differences.
+7. Take a second photo with the phone rotated 180°. A gradient that stays on the same side of the monitor comes from the panel. A gradient that flips with the phone comes from the camera lens.
+
+## Analyze a photo
+
+1. Open `index.html` in a browser, or open the live version.
+2. Load the photo: click **Upload Image**, drag the file onto the page, or paste it with Ctrl+V.
+3. Drag the corners or edges of the amber frame until the frame sits fully inside the lit panel. **Reset Crop** restores the default frame.
+4. Read the **Assessment** panel. It shows a color tint tier and a luminance uniformity tier.
+5. Click **?** next to **Metrics** for the metric definitions and tier thresholds.
+6. Click **Export PNG Report** to save a 1400 × 920 px report.
+
+To try the tool without a photo, click **Load Synthetic Demo Panel** on the start screen.
+
+## View modes
+
+- **Zones:** A 5×3 or 7×5 grid with Δa* and ΔE2000 per zone over a color wash. **Smooth** blends the wash between zones. **Grid** shows or hides cell borders and labels.
+- **Tint a\*:** Heatmap of Δa*.
+- **Temp b\*:** Heatmap of Δb*.
+- **Luma L\*:** Heatmap of ΔL*.
+- **A vs B:** Click two points to compare them. Each point averages a 15 px radius of the analysis image.
+- **Gain:** Scales the overlay intensity in every mode except A vs B. Accepts 1× to 12×. Defaults to 1×.
+- **Eye icon:** Hides all overlays. Hold Space to show the raw photo while the key is down.
+- **Profile chart:** Plots Δa*, Δb* and ΔL* along the horizontal or vertical axis and shades the worst edge on that axis.
+
+## Background filter
+
+Set the filter under **Options** → **Background Filter**.
+
+- **Auto:** Samples the crop. If more than 45% of samples are bright and neutral and more than 3% are dark or saturated, the tool applies the Web / Doc filter. Otherwise it analyzes all pixels.
+- **Test Field:** Analyzes all pixels in the crop.
+- **Web / Doc:** Analyzes pixels with L* ≥ **Min BG L\*** (defaults to 68) and C* ≤ **Max BG C\*** (defaults to 22). Use it for a photo of a white web page or document.
+- **Dark Field:** Analyzes pixels with L* ≥ 4 and C* ≤ the larger of 28 and **Max BG C\***.
+
+## Assessment tiers
+
+These thresholds are this tool's rules of thumb. No published standard defines them.
+
+Color tint, from the maximum Δu'v' between any zone and the center zone:
+
+| Tier | Max Δu'v' |
+| --- | --- |
+| 1 — Uniform | below 0.0025 |
+| 2 — Borderline | 0.0025 to below 0.0040 |
+| 3 — Real tint | 0.0040 to below 0.0080 |
+| 4 — Severe | 0.0080 and above |
+
+ΔE2000 is reported but does not set the tint tier, because it includes lightness and the luminance tier scores lightness separately.
+
+Luminance uniformity, from the luminance drop:
+
+| Tier | Luminance drop |
+| --- | --- |
+| Excellent | 10% or less |
+| Good | above 10% to 20% |
+| Vignetting | above 20% to 30% |
+| Severe | above 30% |
+
+## Accuracy and limits
+
+- **Camera-based estimate:** The tool reads the sRGB pixel values of the photo. A phone camera's sensor response, white balance and processing differ from a colorimeter, so absolute values are estimates. Differences within one photo are more reliable than absolute values.
+- **White balance:** Camera white balance shifts the absolute a* and b* of every zone. The deltas between zones keep their direction.
+- **Lens vignetting:** Camera lenses darken toward the corners of the frame. This adds to the luminance drop, and the 180° flip test does not remove it because the falloff is symmetric around the lens center. Center the monitor in the frame.
+- **Crop:** Bezel or background pixels inside the frame pull edge values toward black. Keep the frame inside the lit panel.
+- **Clipping:** A pixel with any channel at 255 counts as clipped. Above 15% clipped pixels, the tool shows a warning. Lower the exposure and shoot again.
+- **Phone processing:** Local tone mapping and HDR merging change brightness across the frame. Turn them off where the camera app allows it.
+
+## Color math
+
+- **Conversion:** Pixel values are linearized with the sRGB transfer function, converted to CIE XYZ (D65), then to CIELAB and CIE 1976 u'v'.
+- **Sampling:** The photo is resized to 820 px on its long side for analysis. A crop larger than 280,000 pixels is sampled at every second pixel.
+- **Averaging:** Each zone, profile slice and A vs B point averages linear XYZ over its pixels, then converts the mean to CIELAB and u'v'. An edge band averages the XYZ of its profile slices. Black pixels add no chromaticity, and a region with zero luminance is skipped.
+- **ΔE2000:** CIEDE2000 with kL = kC = kH = 1. `tests/check.mjs` checks it against all 34 pairs of the Sharma, Wu and Dalal (2005) test data.
+
+## Tests
+
+Run the checks with Node.js:
+
+```
+node tests/check.mjs
+```
+
+The script checks that the page script parses, that every element the script looks up exists, and that every button with an id has a click handler. It also checks the color conversions, CIEDE2000, the luminance drop, the tier thresholds and the chart axis scale.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

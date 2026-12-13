@@ -96,15 +96,68 @@ check('rgbToColorMetrics returns Y', near(hi.Y, lin(230), 1e-6), String(hi.Y));
 const drop = typeof lib.luminanceDropPct === 'function' ? lib.luminanceDropPct(hi.Y, lo.Y) : undefined;
 check('luminanceDropPct is a Y-based drop', near(drop, (1 - lin(215) / lin(230)) * 100, 1e-3), String(drop));
 
-// Tint tier reads only chromaticity: a pure 7% brightness falloff stays Tier 1
-const bright = lab([88, 0, 0]);
-const dim = lab([85.5, 0, 0]);
-const tintTierFor = lib.tintTierFor;
-check('tintTierFor exists', typeof tintTierFor === 'function');
-if (tintTierFor) {
-  check('pure brightness falloff (dE ' + lib.deltaE2000(bright, dim).toFixed(2) + ') is tint Tier 1', tintTierFor(0) === 1);
-  const tiers = [0.0024, 0.0025, 0.0039, 0.0040, 0.0079, 0.0080].map(tintTierFor).join(',');
-  check("tint tiers split at du'v' 0.0025 / 0.0040 / 0.0080", tiers === '1,2,2,3,3,4', tiers);
+// Tint tier: the worse of two components of a zone's u'v' shift from the center, taken in the
+// Planckian locus frame at the center's chromaticity. Green-magenta crosses the locus (+ green),
+// warm-cool runs along it (+ warmer).
+const { planckUV, locusFrame, tintAxes, tintTierFor, totalTintTierFor, tintDriverAxis } = lib;
+const tintFns = { planckUV, locusFrame, tintAxes, tintTierFor, totalTintTierFor, tintDriverAxis };
+const absentTint = Object.keys(tintFns).filter(k => typeof tintFns[k] !== 'function');
+check('two-axis tint functions exist', absentTint.length === 0, absentTint.join(', '));
+if (absentTint.length === 0) {
+  const d65 = locusFrame(white.uPrime, white.vPrime);
+  check('D65 reads 6504 K, Duv +0.0032', near(d65.cct, 6504, 10) && near(d65.duv, 0.0032, 0.0002),
+    `${d65.cct.toFixed(1)} K, Duv ${d65.duv.toFixed(5)}`);
+
+  const gray = lib.rgbToColorMetrics(195, 195, 195);
+  const grayFrame = locusFrame(gray.uPrime, gray.vPrime);
+  const axes = (r, g, b) => tintAxes(lib.rgbToColorMetrics(r, g, b), gray, grayFrame);
+  const signs = [
+    ['gray + green', axes(193, 198, 193).gm > 0],
+    ['gray + red + blue', axes(198, 193, 198).gm < 0],
+    ['gray + red - blue', axes(199, 195, 189).wc > 0],
+    ['gray - red + blue', axes(191, 195, 201).wc < 0],
+  ].filter(([, ok]) => !ok).map(([name]) => name);
+  check('axis signs: green +G-M, magenta -G-M, warm +W-C, cool -W-C', signs.length === 0, signs.join(', '));
+
+  const onLocus = T => { const p = planckUV(T); return { uPrime: p.u, vPrime: 1.5 * p.v }; };
+  const ref = onLocus(6500);
+  const refFrame = locusFrame(ref.uPrime, ref.vPrime);
+  const along = tintAxes(onLocus(6300), ref, refFrame);
+  check('a step along the locus to 6300 K reads warm-cool only',
+    along.wc > 0 && Math.abs(along.gm) < 0.02 * along.wc, `gm ${along.gm.toFixed(5)} wc ${along.wc.toFixed(5)}`);
+
+  // Perpendicular to the 6400-6600 K chord in u'v', independent of locusFrame's own step
+  const lo6 = onLocus(6600), hi6 = onLocus(6400);
+  const cu = hi6.uPrime - lo6.uPrime, cv = hi6.vPrime - lo6.vPrime, cl = Math.hypot(cu, cv);
+  const across = tintAxes({ uPrime: ref.uPrime - 0.003 * cv / cl, vPrime: ref.vPrime + 0.003 * cu / cl }, ref, refFrame);
+  check('a step across the locus reads green-magenta only',
+    near(Math.abs(across.gm), 0.003, 0.00005) && Math.abs(across.wc) < 0.00005, `gm ${across.gm.toFixed(5)} wc ${across.wc.toFixed(5)}`);
+
+  const mixed = lib.rgbToColorMetrics(199, 193, 190);
+  const m = tintAxes(mixed, gray, grayFrame);
+  check("gm^2 + wc^2 equals du'v'^2", near(Math.hypot(m.gm, m.wc), lib.deltaUV(mixed, gray), 1e-12));
+
+  const flat = tintAxes(lo, hi, locusFrame(hi.uPrime, hi.vPrime));
+  check('pure brightness falloff (230 -> 215 gray) is tint Tier 1', tintTierFor(flat.gm, flat.wc) === 1,
+    `gm ${flat.gm.toExponential(1)} wc ${flat.wc.toExponential(1)}`);
+
+  const gmTiers = [0.0014, 0.0015, 0.0029, 0.0030, 0.0059, 0.0060].map(x => tintTierFor(-x, 0)).join(',');
+  check('green-magenta tiers split at 0.0015 / 0.0030 / 0.0060', gmTiers === '1,2,2,3,3,4', gmTiers);
+  const wcTiers = [0.0039, 0.0040, 0.0079, 0.0080, 0.0159, 0.0160].map(x => tintTierFor(0, x)).join(',');
+  check('warm-cool tiers split at 0.0040 / 0.0080 / 0.0160', wcTiers === '1,2,2,3,3,4', wcTiers);
+  check('the worse axis sets the tier', tintTierFor(0.0016, -0.0081) === 3);
+  check('the verdict names the axis further past its Tier 2 edge',
+    tintDriverAxis(-0.0045, 0.0054) === 'gm' && tintDriverAxis(0.0010, 0.0054) === 'wc');
+
+  check('a gray center has a locus frame', grayFrame.valid === true);
+  const offLocus = [[60, 200, 60], [200, 60, 200], [60, 60, 200]].map(rgb => {
+    const c = lib.rgbToColorMetrics(...rgb);
+    const f = locusFrame(c.uPrime, c.vPrime);
+    return `${rgb}: ${f.valid ? 'frame' : 'none'} Duv ${f.duv.toFixed(3)}`;
+  });
+  check('saturated green, magenta and blue centers have no locus frame', offLocus.every(s => s.includes('none')), offLocus.join(' | '));
+  const total = [0.0024, 0.0025, 0.0039, 0.0040, 0.0079, 0.0080].map(totalTintTierFor).join(',');
+  check("without a frame, total du'v' tiers split at 0.0025 / 0.0040 / 0.0080", total === '1,2,2,3,3,4', total);
 }
 const lumaTierFor = lib.lumaTierFor;
 check('lumaTierFor exists', typeof lumaTierFor === 'function');

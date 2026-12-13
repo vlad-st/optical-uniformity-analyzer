@@ -14,6 +14,8 @@ Every value compares a zone with the center zone of the cropped panel.
 | Δb* | Blue (−) to yellow (+) shift on the CIELAB b* axis. |
 | ΔE2000 | Total perceptual color difference (CIEDE2000). Includes lightness. |
 | Δu'v' | Chromaticity distance in the CIE 1976 u'v' diagram. Independent of brightness. |
+| Green–magenta | The part of Δu'v' across the Planckian locus at the center's white point. Green (+) or magenta (−). |
+| Warm–cool | The part of Δu'v' along the Planckian locus. Warm (+, lower color temperature) or cool (−). |
 | Luminance drop | (1 − Ymin / Ymax) × 100 across zones, where Y is relative luminance. |
 | Critical edge | The perimeter band (outer 15% on each side) with the strongest color shift, scored as 1.4 × abs(Δa*) + 0.4 × ΔE2000. |
 
@@ -62,14 +64,16 @@ Set the filter under **Options** → **Background Filter**.
 
 These thresholds are this tool's rules of thumb. No published standard defines them.
 
-Color tint, from the maximum Δu'v' between any zone and the center zone:
+Color tint, from the largest green–magenta and warm–cool shifts between any zone and the center zone. Each axis has its own tier, and the worse one sets the tint tier. Warm–cool has the wider tolerance because a shift along the Planckian locus reads as a slightly different color temperature. A shift across the locus reads as a green or pink cast.
 
-| Tier | Max Δu'v' |
-| --- | --- |
-| 1 — Uniform | below 0.0025 |
-| 2 — Borderline | 0.0025 to below 0.0040 |
-| 3 — Real tint | 0.0040 to below 0.0080 |
-| 4 — Severe | 0.0080 and above |
+| Tier | Green–magenta | Warm–cool |
+| --- | --- | --- |
+| 1 — Uniform | below 0.0015 | below 0.0040 |
+| 2 — Borderline | 0.0015 to below 0.0030 | 0.0040 to below 0.0080 |
+| 3 — Real tint | 0.0030 to below 0.0060 | 0.0080 to below 0.0160 |
+| 4 — Severe | 0.0060 and above | 0.0160 and above |
+
+When the center sits more than 0.05 Duv from the Planckian locus, the two axes have no meaning. The tint tier then uses total Δu'v' and splits at 0.0025, 0.0040 and 0.0080.
 
 ΔE2000 is reported but does not set the tint tier, because it includes lightness and the luminance tier scores lightness separately.
 
@@ -96,6 +100,7 @@ Luminance uniformity, from the luminance drop:
 - **Conversion:** Pixel values are linearized with the sRGB transfer function, converted to CIE XYZ (D65), then to CIELAB and CIE 1976 u'v'.
 - **Sampling:** The photo is resized to 820 px on its long side for analysis. A crop larger than 280,000 pixels is sampled at every second pixel.
 - **Averaging:** Each zone, profile slice and A vs B point averages linear XYZ over its pixels, then converts the mean to CIELAB and u'v'. An edge band averages the XYZ of its profile slices. Black pixels add no chromaticity, and a region with zero luminance is skipped.
+- **Tint axes:** The center's CCT and Duv come from the Krystek (1985) approximation of the Planckian locus. The locus tangent at that CCT gives the warm–cool direction in u'v', and the perpendicular gives the green–magenta direction. `tests/check.mjs` checks that D65 reads 6504 K with Duv +0.0032.
 - **ΔE2000:** CIEDE2000 with kL = kC = kH = 1. `tests/check.mjs` checks it against all 34 pairs of the Sharma, Wu and Dalal (2005) test data.
 
 ## Tests

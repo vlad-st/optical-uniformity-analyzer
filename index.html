@@ -1571,7 +1571,7 @@
         <div class="metric-cell">
           <span class="m-label">Max Δu'v' (Center)</span>
           <span class="m-val" id="metricMaxDUV">—</span>
-          <span class="m-sub">Eye 0.0040 / Spec &lt;=0.020</span>
+          <span class="m-sub" id="metricMaxDUVSub">—</span>
         </div>
 
         <div class="metric-cell">
@@ -1634,12 +1634,14 @@
 
       <div class="verdict-headline" id="verdictHeadline">Awaiting Image Input</div>
       <div class="verdict-body" id="verdictBody">
-        Upload a monitor photo or load the synthetic demo panel to evaluate chromatic uniformity against the 0.0040 trained-eye threshold.
+        Upload a monitor photo or load the synthetic demo panel to score tint on the green–magenta and warm–cool axes.
       </div>
 
       <div class="verdict-stats">
         <div>Max ΔE2000: <strong id="vsDE">—</strong></div>
         <div>Max Δu'v': <strong id="vsDUV">—</strong></div>
+        <div>Green–Magenta: <strong id="vsGM">—</strong></div>
+        <div>Warm–Cool: <strong id="vsWC">—</strong></div>
         <div>Critical Edge: <strong id="vsCrit">—</strong></div>
         <div>L→R / T→B Δa*: <strong id="vsSwings">—</strong></div>
       </div>
@@ -1744,7 +1746,7 @@
       </div>
       <div class="guide-card">
         <strong>Δu'v' (CIE 1976 Chromaticity)</strong>
-        Pure color/tint distance independent of brightness. Benchmarks: &lt; 0.0025 uniform / 0.0040 trained-eye threshold / &lt;= 0.0200 typical vendor tolerance.
+        Color distance independent of brightness. The tint tier splits each zone's Δu'v' from the center into green–magenta (across the Planckian locus) and warm–cool (along it). Typical vendor tolerance: total Δu'v' &lt;= 0.020.
       </div>
       <div class="guide-card">
         <strong>Luminance Drop (%)</strong>
@@ -1756,24 +1758,28 @@
       </div>
     </div>
 
-    <div class="sub-label" style="margin-bottom:8px;">Color Tint Tiers (Max Δu'v')</div>
+    <div class="sub-label" style="margin-bottom:8px;">Color Tint Tiers (Green–Magenta / Warm–Cool Δu'v')</div>
     <div class="guide-grid">
       <div class="guide-card" style="border-left:2px solid var(--green);">
         <strong>Tier 1 — Uniform Panel / Likely Placebo</strong>
-        Max Δu'v' &lt; 0.0025. Tight visual uniformity; perceived casts are usually ambient lighting, viewing angle, or white-point adaptation.
+        Green–magenta &lt; 0.0015 and warm–cool &lt; 0.0040. Tight visual uniformity; perceived casts are usually ambient lighting, viewing angle, or white-point adaptation.
       </div>
       <div class="guide-card" style="border-left:2px solid var(--accent);">
         <strong>Tier 2 — Borderline / Trained Eye</strong>
-        Max Δu'v' 0.0025–0.0040. Subtle measurable shift: you either have a very trained eye or are slightly overreaching under critical inspection.
+        Green–magenta 0.0015–0.0030 or warm–cool 0.0040–0.0080. Subtle measurable shift: you either have a very trained eye or are slightly overreaching under critical inspection.
       </div>
       <div class="guide-card" style="border-left:2px solid var(--coral);">
         <strong>Tier 3 — Real Noticeable Tint</strong>
-        Max Δu'v' 0.0040–0.0080. Genuine tint gradient above the 0.0040 trained-eye threshold, noticeable on white/gray pages (though often still inside &lt;= 0.020 vendor specs).
+        Green–magenta 0.0030–0.0060 or warm–cool 0.0080–0.0160. Genuine tint gradient, noticeable on white/gray pages (though often still inside &lt;= 0.020 vendor specs).
       </div>
       <div class="guide-card" style="border-left:2px solid var(--danger);">
         <strong>Tier 4 — Severe Uniformity Shift</strong>
-        Max Δu'v' &gt;= 0.0080. Strong chromatic non-uniformity clearly visible in everyday use. Verify with a 180-degree phone flip test.
+        Green–magenta &gt;= 0.0060 or warm–cool &gt;= 0.0160. Strong chromatic non-uniformity clearly visible in everyday use. Verify with a 180-degree phone flip test.
       </div>
+    </div>
+
+    <div class="guide-callout">
+      <strong>Two axes:</strong> Each zone's Δu'v' shift from the center splits into green–magenta (across the Planckian locus at the center's white point) and warm–cool (along it). Each axis has its own tier edges, and the worse axis sets the tier. Warm–cool gets the wider tolerance because a shift along the locus reads as a slightly different color temperature, and a shift across it reads as a green or pink cast. When the center sits more than 0.05 Duv from the locus, the tier uses total Δu'v' at 0.0025 / 0.0040 / 0.0080.
     </div>
 
     <div class="sub-label" style="margin-bottom:8px;">Luminance Uniformity Tiers (Y Drop %)</div>
@@ -1958,13 +1964,91 @@
     return maxY > 0 ? (1 - minY / maxY) * 100 : 0;
   }
 
-  // Return the color tint tier (1-4) from max Δu'v'. ΔE2000 stays out because it includes ΔL*,
-  // so it would count brightness falloff as tint.
-  function tintTierFor(maxDUV) {
-    if (maxDUV >= 0.0080) return 4;
-    if (maxDUV >= 0.0040) return 3;
-    if (maxDUV >= 0.0025) return 2;
-    return 1;
+  // Return the Planckian locus point in CIE 1960 uv at color temperature T in kelvin
+  // (Krystek 1985 rational approximation, valid 1000-15000 K).
+  function planckUV(T) {
+    const T2 = T * T;
+    return {
+      u: (0.860117757 + 1.54118254e-4 * T + 1.28641212e-7 * T2) / (1 + 8.42420235e-4 * T + 7.08145163e-7 * T2),
+      v: (0.317398726 + 4.22806245e-5 * T + 4.20481691e-8 * T2) / (1 - 2.89741816e-5 * T + 1.61456053e-7 * T2)
+    };
+  }
+
+  // Return CCT, Duv and the local Planckian locus frame of a u'v' chromaticity.
+  // tangent: unit u'v' vector along the locus toward lower CCT (warmer).
+  // normal: unit u'v' vector across the locus toward +Duv (greener).
+  // valid is false past |Duv| 0.05, the CIE 15 limit for CCT, and at the ends of the search range;
+  // the frame has no meaning there.
+  function locusFrame(uPrime, vPrime) {
+    const u = uPrime, v = vPrime * 2 / 3;
+    const dist = (mired) => {
+      const p = planckUV(1e6 / mired);
+      return Math.hypot(u - p.u, v - p.v);
+    };
+    // Coarse scan in mired over 1000-15000 K, then golden-section search around the best step.
+    const mLo = 1e6 / 15000, mHi = 1e6 / 1000, steps = 120, step = (mHi - mLo) / steps;
+    let best = mLo, bestD = Infinity;
+    for (let i = 0; i <= steps; i++) {
+      const d = dist(mLo + step * i);
+      if (d < bestD) { bestD = d; best = mLo + step * i; }
+    }
+    let lo = Math.max(mLo, best - step), hi = Math.min(mHi, best + step);
+    const g = (Math.sqrt(5) - 1) / 2;
+    for (let i = 0; i < 60; i++) {
+      const m1 = hi - g * (hi - lo), m2 = lo + g * (hi - lo);
+      if (dist(m1) < dist(m2)) hi = m2; else lo = m1;
+    }
+    const cct = 2e6 / (lo + hi);
+    const p = planckUV(cct), q = planckUV(cct * 0.999);
+    // Perpendicular to the locus in 1960 uv, oriented toward +v, gives the Duv sign.
+    let pu = -(q.v - p.v), pv = q.u - p.u;
+    if (pv < 0) { pu = -pu; pv = -pv; }
+    const duv = Math.sign((u - p.u) * pu + (v - p.v) * pv) * Math.hypot(u - p.u, v - p.v);
+    let tu = q.u - p.u, tv = 1.5 * (q.v - p.v);
+    const tl = Math.hypot(tu, tv);
+    tu /= tl; tv /= tl;
+    let nu = -tv, nv = tu;
+    if (nv < 0) { nu = -nu; nv = -nv; }
+    const inRange = cct > 1001 && cct < 14990;
+    return { cct, duv, valid: inRange && Math.abs(duv) <= 0.05, tangent: [tu, tv], normal: [nu, nv] };
+  }
+
+  // Return the u'v' shift from ref to c split along a locus frame: gm (+ greener, - magenta)
+  // and wc (+ warmer, - cooler). gm² + wc² equals deltaUV(c, ref)².
+  function tintAxes(c, ref, frame) {
+    const du = c.uPrime - ref.uPrime, dv = c.vPrime - ref.vPrime;
+    return {
+      gm: du * frame.normal[0] + dv * frame.normal[1],
+      wc: du * frame.tangent[0] + dv * frame.tangent[1]
+    };
+  }
+
+  // Lower edges of tint Tiers 2, 3 and 4. Warm-cool gets the wider tolerance because a shift
+  // along the locus reads as a color temperature change, and a shift across it reads as a
+  // green or pink cast. Total Δu'v' edges apply when the center has no locus frame.
+  const GM_TIER_EDGES = [0.0015, 0.0030, 0.0060];
+  const WC_TIER_EDGES = [0.0040, 0.0080, 0.0160];
+  const TOTAL_TIER_EDGES = [0.0025, 0.0040, 0.0080];
+
+  function edgeTier(x, edges) {
+    return 1 + edges.filter(e => x >= e).length;
+  }
+
+  // Return the color tint tier (1-4), the worse of the green-magenta and warm-cool tiers.
+  // ΔE2000 stays out because it includes ΔL*, so it would count brightness falloff as tint.
+  function tintTierFor(gm, wc) {
+    return Math.max(edgeTier(Math.abs(gm), GM_TIER_EDGES), edgeTier(Math.abs(wc), WC_TIER_EDGES));
+  }
+
+  // Return the color tint tier (1-4) from total Δu'v', for a center without a locus frame.
+  function totalTintTierFor(maxDUV) {
+    return edgeTier(maxDUV, TOTAL_TIER_EDGES);
+  }
+
+  // Return the axis ('gm' or 'wc') whose shift sits higher relative to its Tier 2 edge.
+  // Both edge lists double per tier, so this axis also has the higher (or equal) tier.
+  function tintDriverAxis(gm, wc) {
+    return Math.abs(gm) / GM_TIER_EDGES[0] >= Math.abs(wc) / WC_TIER_EDGES[0] ? 'gm' : 'wc';
   }
 
   // Return the luminance uniformity tier (1-4) from the Y drop percentage.
@@ -2187,9 +2271,11 @@
   const TINT_TIERS = [
     { name: 'UNIFORM PANEL / LIKELY PLACEBO', desc: 'Panel chromaticity is well within tight visual uniformity. If a cast still seems visible, check ambient lighting, viewing angle, or white-point adaptation.' },
     { name: 'BORDERLINE / TRAINED EYE', desc: 'A subtle measurable shift exists — above pure noise, below an obvious flaw. You either have a very trained eye or are slightly overreaching under critical inspection.' },
-    { name: 'REAL NOTICEABLE TINT', desc: 'Genuine, visually perceivable tint gradient above the 0.0040 trained-eye threshold. Noticeable on white/gray pages and edge-to-edge reading, though official vendor specs often tolerate up to 0.020.' },
+    { name: 'REAL NOTICEABLE TINT', desc: 'Genuine, visually perceivable tint gradient. Noticeable on white/gray pages and edge-to-edge reading, though official vendor specs often tolerate up to Δu\'v\' 0.020.' },
     { name: 'SEVERE UNIFORMITY SHIFT', desc: 'Strong chromatic non-uniformity clearly visible in normal use. Confirm with a 180-degree phone flip test on an unedited gray field before requesting an exchange.' }
   ];
+
+  const TIER_VAL_CLASS = ['val-green', 'val-amber', 'val-coral', 'val-danger'];
 
   const LUMA_TIERS = [
     { name: 'EXCELLENT', desc: 'Studio-grade backlight uniformity. Brightness drop is virtually invisible even on solid white or gray fields.' },
@@ -2280,8 +2366,10 @@
         : { L: 79, a: 0, b: 0, uPrime: 0.1978, vPrime: 0.4683, Y: 0.549, cnt: 0 };
     }
 
+    const frame = locusFrame(center.uPrime, center.vPrime);
     let maxDE = 0, maxDEZone = null;
     let maxDUV = 0;
+    let maxGM = 0, maxGMZone = null, maxWC = 0, maxWCZone = null;
     let maxL = -Infinity, minL = Infinity;
     let maxY = -Infinity, minY = Infinity, minYZone = null;
 
@@ -2296,6 +2384,13 @@
 
       if (z.dE > maxDE) { maxDE = z.dE; maxDEZone = z; }
       if (z.dUV > maxDUV) maxDUV = z.dUV;
+      if (frame.valid) {
+        const ax = tintAxes(z, center, frame);
+        z.gm = ax.gm;
+        z.wc = ax.wc;
+        if (Math.abs(ax.gm) > Math.abs(maxGM)) { maxGM = ax.gm; maxGMZone = z; }
+        if (Math.abs(ax.wc) > Math.abs(maxWC)) { maxWC = ax.wc; maxWCZone = z; }
+      }
       if (z.L > maxL) maxL = z.L;
       if (z.L < minL) minL = z.L;
       if (z.Y > maxY) maxY = z.Y;
@@ -2356,7 +2451,14 @@
     const validPct = totalPixels > 0 ? (validPixels / totalPixels) * 100 : 0;
     const lumDropPct = minY < Infinity ? luminanceDropPct(maxY, minY) : 0;
 
-    const tier = tintTierFor(maxDUV);
+    const tier = frame.valid ? tintTierFor(maxGM, maxWC) : totalTintTierFor(maxDUV);
+    let tintDriver = null;
+    if (frame.valid && tier > 1) {
+      const axis = tintDriverAxis(maxGM, maxWC);
+      tintDriver = axis === 'gm'
+        ? { axis, value: maxGM, zone: maxGMZone }
+        : { axis, value: maxWC, zone: maxWCZone };
+    }
     const { name: tierName, desc: tierDesc } = TINT_TIERS[tier - 1];
     const lumaTier = lumaTierFor(lumDropPct);
     const { name: lumaTierName, desc: lumaTierDesc } = LUMA_TIERS[lumaTier - 1];
@@ -2366,6 +2468,7 @@
       leftEdge, rightEdge, topEdge, bottomEdge,
       criticalEdge, darkestEdge, critH, critV,
       maxDE, maxDEZone, maxDUV,
+      frame, maxGM, maxGMZone, maxWC, maxWCZone, tintDriver,
       minL, maxL, minYZone,
       clipPct, validPct, lumDropPct,
       tier, tierName, tierDesc,
@@ -2394,6 +2497,41 @@
   function tintWord(v) {
     if (v === null || v === undefined) return 'neutral';
     return v < -0.45 ? 'Green' : v > 0.45 ? 'Magenta' : 'Neutral';
+  }
+
+  // Return the direction word of a signed shift: green / magenta on 'gm', warm / cool on 'wc'.
+  function axisWord(axis, v) {
+    if (axis === 'gm') return v >= 0 ? 'green' : 'magenta';
+    return v >= 0 ? 'warm' : 'cool';
+  }
+
+  function axisShift(axis, v) {
+    return `${axisWord(axis, v)} ${Math.abs(v).toFixed(4)}`;
+  }
+
+  // Return both axis shifts as one line, e.g. "Magenta 0.0045 / Warm 0.0054".
+  function axesSummary(an) {
+    if (!an.frame.valid) return 'Center too far from white';
+    const cap = (s) => s[0].toUpperCase() + s.slice(1);
+    return `${cap(axisShift('gm', an.maxGM))} / ${cap(axisShift('wc', an.maxWC))}`;
+  }
+
+  // Return the color tint headline and body shared by the Assessment panel and the PNG report.
+  function tintVerdict(an) {
+    const headline = `TIER ${an.tier} — ${an.tierName}`;
+    if (!an.frame.valid) {
+      return {
+        headline,
+        body: `The center sits too far from white for the green–magenta / warm–cool split (Duv ${fmtSigned(an.frame.duv, 3)}), so this tier uses total Δu'v'. ${an.tierDesc}`
+      };
+    }
+    const d = an.tintDriver;
+    if (!d) return { headline, body: an.tierDesc };
+    const axisName = d.axis === 'gm' ? 'green–magenta' : 'warm–cool';
+    return {
+      headline: `${headline} (${axisWord(d.axis, d.value).toUpperCase()})`,
+      body: `Set by the ${axisName} axis: ${axisShift(d.axis, d.value)} at ${describeZonePos(d.zone, an.cols, an.rows)}. ${an.tierDesc}`
+    };
   }
 
   function describeZonePos(z, cols, rows) {
@@ -2443,11 +2581,8 @@
       : 'Worst zone: —';
 
     $('metricMaxDUV').textContent = an.maxDUV.toFixed(4);
-    $('metricMaxDUV').className = 'm-val ' + (
-      an.maxDUV >= 0.0080 ? 'val-danger' :
-      an.maxDUV >= 0.0040 ? 'val-coral' :
-      an.maxDUV >= 0.0025 ? 'val-amber' : 'val-green'
-    );
+    $('metricMaxDUV').className = 'm-val ' + TIER_VAL_CLASS[an.tier - 1];
+    $('metricMaxDUVSub').textContent = axesSummary(an);
 
     if (an.criticalEdge) {
       const ce = an.criticalEdge;
@@ -2474,16 +2609,19 @@
       el.className = 'tier-step' + (an.tier === i ? ` active-t${i}` : '');
     }
 
-    $('verdictHeadline').textContent = `TIER ${an.tier} — ${an.tierName}`;
+    const verdict = tintVerdict(an);
+    $('verdictHeadline').textContent = verdict.headline;
     $('verdictBody').textContent = an.validPct < 3
       ? 'Too few pixels passed the background filter. Switch Background Filter to "Test Field" or "Dark Field".'
-      : an.tierDesc;
+      : verdict.body;
 
     const hSwing = (an.leftEdge && an.rightEdge) ? fmtSigned(an.rightEdge.dA - an.leftEdge.dA, 2) : '—';
     const vSwing = (an.topEdge && an.bottomEdge) ? fmtSigned(an.bottomEdge.dA - an.topEdge.dA, 2) : '—';
 
     $('vsDE').textContent = an.maxDE.toFixed(2);
     $('vsDUV').textContent = an.maxDUV.toFixed(4);
+    $('vsGM').textContent = an.frame.valid ? axisShift('gm', an.maxGM) : '—';
+    $('vsWC').textContent = an.frame.valid ? axisShift('wc', an.maxWC) : '—';
     $('vsCrit').textContent = an.criticalEdge ? `${an.criticalEdge.shortLabel} (${fmtSigned(an.criticalEdge.dA, 2)})` : '—';
     $('vsSwings').textContent = `${hSwing} / ${vSwing}`;
 
@@ -2562,6 +2700,11 @@
       const dUV = deltaUV(sa, sb);
       html += `<div class="ab-row" style="color:var(--text);"><strong>B−A (Δa / Δb / ΔL)</strong><strong class="${tintClass(dA)}">${fmtSigned(dA, 2)} / ${fmtSigned(dB, 2)} / ${fmtSigned(dL, 2)}</strong></div>`;
       html += `<div class="ab-row" style="color:var(--text);"><strong>ΔE2000 / Δu'v'</strong><strong>${dE.toFixed(2)} / ${dUV.toFixed(4)}</strong></div>`;
+      const frameA = locusFrame(sa.uPrime, sa.vPrime);
+      if (frameA.valid) {
+        const ax = tintAxes(sb, sa, frameA);
+        html += `<div class="ab-row" style="color:var(--text);"><strong>G–M / W–C</strong><strong>${axisShift('gm', ax.gm)} / ${axisShift('wc', ax.wc)}</strong></div>`;
+      }
     }
     el.innerHTML = html;
   }
@@ -3112,7 +3255,7 @@
 
     drawMetric('Axis Δa* Spread (L / C / R)', `${lStr} / 0.0 / ${rStr}`, `Top / Center / Bottom: ${tStr} / 0.0 / ${bStr}`);
     drawMetric('Max ΔE2000 (From Center)', an.maxDE.toFixed(2), an.maxDEZone ? `Worst Zone: C${an.maxDEZone.c + 1} / R${an.maxDEZone.r + 1}` : '');
-    drawMetric('Max Δu\'v\' (From Center)', an.maxDUV.toFixed(4), 'Trained eye 0.0040 / Spec <=0.020');
+    drawMetric('Max Δu\'v\' (From Center)', an.maxDUV.toFixed(4), axesSummary(an));
     drawMetric('Critical Edge', an.criticalEdge ? `Δa* ${fmtSigned(an.criticalEdge.dA, 2)}` : '—', an.criticalEdge ? `${an.criticalEdge.name} / ${tintWord(an.criticalEdge.dA)}` : '');
     drawMetric('Luminance Drop (Y)', `${an.lumDropPct.toFixed(1)}%`, `L* range: ${an.minL.toFixed(1)} - ${an.maxL.toFixed(1)}`);
 
@@ -3126,10 +3269,11 @@
 
     ctx.fillStyle = '#e5a93c';
     ctx.font = 'bold 11.5px monospace';
-    ctx.fillText(`COLOR TINT: TIER ${an.tier} — ${an.tierName}`, 974, y);
+    const verdict = tintVerdict(an);
+    ctx.fillText(`COLOR TINT: ${verdict.headline}`, 974, y);
     ctx.fillStyle = '#cfd5df';
     ctx.font = '12px sans-serif';
-    y = wrapText(an.tierDesc, 974, y + 20, 368, 17);
+    y = wrapText(verdict.body, 974, y + 20, 368, 17);
 
     // Luminance Uniformity Verdict
     y += 10;

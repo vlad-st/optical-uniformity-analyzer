@@ -1294,7 +1294,7 @@
   </div>
 
   <div class="header-actions">
-    <input type="file" id="fileInput" accept="image/*" hidden />
+    <input type="file" id="fileInput" accept="image/*,.heic,.heif" hidden />
     <button id="btnShoot">How to Shoot</button>
     <button id="btnRead">How to Read</button>
     <button class="primary" id="btnUpload">Upload Image</button>
@@ -2061,6 +2061,89 @@
   }
 
   // =========================================================================
+  // 1b. HEIC: HEIF BRAND, COLOR PROFILE, DISPLAY P3 -> sRGB
+  // =========================================================================
+
+  function fourCC(b, o) {
+    return String.fromCharCode(b[o], b[o + 1], b[o + 2], b[o + 3]);
+  }
+
+  function u32(b, o) {
+    return b[o] * 16777216 + ((b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]);
+  }
+
+  // HEIF major brands of still images and image sequences.
+  const HEIF_BRANDS = ['heic', 'heix', 'hevc', 'hevx', 'mif1', 'msf1'];
+
+  // Return true when the first 12 bytes hold an ISO BMFF 'ftyp' box with a HEIF major brand.
+  function isHeifBrand(b) {
+    return b.length >= 12 && fourCC(b, 4) === 'ftyp' && HEIF_BRANDS.includes(fourCC(b, 8));
+  }
+
+  // Return true when the byte pattern occurs in b[from..to).
+  function hasBytes(b, from, to, pattern) {
+    outer: for (let i = from; i + pattern.length <= to; i++) {
+      for (let k = 0; k < pattern.length; k++) if (b[i + k] !== pattern[k]) continue outer;
+      return true;
+    }
+    return false;
+  }
+
+  const P3_NAME_ASCII = [...'Display P3'].map(c => c.charCodeAt(0));
+  const P3_NAME_UTF16 = P3_NAME_ASCII.flatMap(c => [0, c]);
+
+  // Return true when a 'colr' box inside the HEIF meta box declares Display P3: nclx
+  // colour_primaries 12, or an ICC profile that names "Display P3" (ASCII in a v2 'desc' tag,
+  // UTF-16BE in a v4 'mluc' tag). iPhone HEIC photos carry such an ICC profile.
+  function isHeifDisplayP3(b) {
+    let o = 0, size = 0;
+    for (; o + 8 <= b.length; o += size) {
+      size = u32(b, o);
+      if (size === 1 && o + 16 <= b.length) size = u32(b, o + 8) * 4294967296 + u32(b, o + 12);
+      if (fourCC(b, o + 4) === 'meta') break;
+      if (size < 8) return false;
+    }
+    const end = size === 0 ? b.length : Math.min(b.length, o + size);
+    for (let i = o + 12; i + 10 <= end; i++) {
+      if (b[i] !== 0x63 || fourCC(b, i) !== 'colr') continue;
+      const kind = fourCC(b, i + 4);
+      if (kind === 'nclx' && b[i + 8] === 0 && b[i + 9] === 12) return true;
+      if (kind === 'prof' || kind === 'rICC') {
+        const boxEnd = Math.min(end, i - 4 + u32(b, i - 4));
+        if (hasBytes(b, i + 8, boxEnd, P3_NAME_ASCII) || hasBytes(b, i + 8, boxEnd, P3_NAME_UTF16)) return true;
+      }
+    }
+    return false;
+  }
+
+  // Linear Display P3 -> linear sRGB, from the P3 primaries, the sRGB matrix above and D65 white.
+  // Each row sums to 1, so neutral pixels stay neutral.
+  const P3_TO_SRGB = [
+    1.2249008, -0.2249006, 0,
+    -0.0420634, 1.0420632, 0,
+    -0.0196448, -0.0786535, 1.0982983
+  ];
+
+  // Return the 8-bit sRGB code value of a linear value, clipped to 0-255.
+  function srgbEncode8(v) {
+    if (v <= 0) return 0;
+    if (v >= 1) return 255;
+    return Math.round(255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055));
+  }
+
+  // Convert RGBA pixels from Display P3 to sRGB in place. Both spaces use the sRGB transfer
+  // function. Colors outside the sRGB gamut clip.
+  function p3ToSrgbInPlace(data) {
+    const m = P3_TO_SRGB;
+    for (let i = 0; i < data.length; i += 4) {
+      const r = SRGB_LUT[data[i]], g = SRGB_LUT[data[i + 1]], b = SRGB_LUT[data[i + 2]];
+      data[i] = srgbEncode8(m[0] * r + m[1] * g + m[2] * b);
+      data[i + 1] = srgbEncode8(m[3] * r + m[4] * g + m[5] * b);
+      data[i + 2] = srgbEncode8(m[6] * r + m[7] * g + m[8] * b);
+    }
+  }
+
+  // =========================================================================
   // 2. STATE & DOM
   // =========================================================================
 
@@ -2129,12 +2212,12 @@
     return { el, html: el.querySelector('[id]') ? null : el.innerHTML, cls: el.className, style: el.getAttribute('style') };
   });
 
-  function showToast(msg) {
+  function showToast(msg, ms = 2400) {
     const t = $('toast');
     t.textContent = msg;
     t.classList.add('show');
     clearTimeout(t._timer);
-    t._timer = setTimeout(() => t.classList.remove('show'), 2400);
+    t._timer = setTimeout(() => t.classList.remove('show'), ms);
   }
 
   // =========================================================================
@@ -2147,7 +2230,11 @@
       : { x: 0.05, y: 0.08, w: 0.90, h: 0.84 };
   }
 
-  function loadImageSource(img, isDemo = false, label = '') {
+  // Incremented by every load and clear. An async decode applies its result only while its number is current.
+  let loadSeq = 0;
+
+  // displayP3: the pixels are Display P3 values that the browser did not convert to sRGB.
+  function loadImageSource(img, isDemo = false, label = '', displayP3 = false) {
     state.hasImage = true;
     state.isDemo = isDemo;
     state.fileName = label || 'clipboard-photo.png';
@@ -2163,7 +2250,12 @@
     state.workCanvas.height = state.workH;
     const wctx = state.workCanvas.getContext('2d', { willReadFrequently: true });
     wctx.drawImage(img, 0, 0, state.workW, state.workH);
-    state.workData = wctx.getImageData(0, 0, state.workW, state.workH).data;
+    const work = wctx.getImageData(0, 0, state.workW, state.workH);
+    if (displayP3) {
+      p3ToSrgbInPlace(work.data);
+      wctx.putImageData(work, 0, 0);
+    }
+    state.workData = work.data;
 
     state.crop = defaultCrop(isDemo);
     state.pointA = null;
@@ -2184,6 +2276,7 @@
   }
 
   function clearImage() {
+    loadSeq++;
     Object.assign(state, {
       hasImage: false, isDemo: false, fileName: '', origW: 0, origH: 0,
       workW: 0, workH: 0, workData: null, analysis: null, crop: defaultCrop(false),
@@ -2206,22 +2299,78 @@
     renderAll();
   }
 
+  // Windows often reports an empty MIME type for .heic files, so the extension also admits a file.
   function loadFile(file) {
-    if (!file || !file.type.startsWith('image/')) {
-      showToast('Select a valid image file (JPG, PNG, WEBP)');
+    if (!file) return;
+    if (!file.type.startsWith('image/') && !/\.hei[cf]$/i.test(file.name)) {
+      showToast('Select a valid image file (JPG, PNG, WEBP, HEIC)');
       return;
     }
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const img = new Image();
-      img.onload = () => loadImageSource(img, false, file.name);
-      img.onerror = () => showToast('Failed to decode image');
-      img.src = e.target.result;
+    const seq = ++loadSeq;
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      if (seq === loadSeq) loadImageSource(img, false, file.name);
     };
-    reader.readAsDataURL(file);
+    img.onerror = async () => {
+      URL.revokeObjectURL(url);
+      const head = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+      if (seq !== loadSeq) return;
+      if (isHeifBrand(head)) decodeHeic(file, seq);
+      else showToast('Failed to decode image');
+    };
+    img.src = url;
+  }
+
+  // Load vendor/heic-to.js (heic-to: libheif compiled to JavaScript) on first use. It defines
+  // the global HeicTo. A failed load clears the cached promise, so the next HEIC file retries.
+  let heicDecoder = null;
+  function loadHeicDecoder() {
+    if (!heicDecoder) {
+      heicDecoder = new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = 'vendor/heic-to.js';
+        s.onload = () => (typeof window.HeicTo === 'function' ? resolve(window.HeicTo) : reject(new Error('HeicTo missing')));
+        s.onerror = () => reject(new Error('vendor/heic-to.js failed to load'));
+        document.head.appendChild(s);
+      });
+      heicDecoder.catch(() => { heicDecoder = null; });
+    }
+    return heicDecoder;
+  }
+
+  const HEIC_DECODING = 'Decoding HEIC...';
+  let heicToastSeq = 0;
+
+  // Decode a HEIC file that the browser cannot decode (Chromium, Firefox). heic-to returns the
+  // decoded pixels without applying the file's color profile, so loadImageSource converts
+  // Display P3 to sRGB. Safari decodes HEIC natively and color-manages it into the canvas.
+  async function decodeHeic(file, seq) {
+    heicToastSeq = seq;
+    showToast(HEIC_DECODING, 120000);
+    try {
+      let decoder;
+      try {
+        decoder = await loadHeicDecoder();
+      } catch (err) {
+        if (seq === loadSeq) showToast('HEIC needs vendor/heic-to.js next to index.html');
+        return;
+      }
+      const [bitmap, bytes] = await Promise.all([decoder({ blob: file, type: 'bitmap' }), file.arrayBuffer()]);
+      if (seq === loadSeq) loadImageSource(bitmap, false, file.name, isHeifDisplayP3(new Uint8Array(bytes)));
+      bitmap.close();
+    } catch (err) {
+      console.error(err);
+      if (seq === loadSeq) showToast('Failed to decode HEIC image');
+    } finally {
+      // A newer decode owns the toast once it has set heicToastSeq.
+      if (heicToastSeq === seq && $('toast').textContent === HEIC_DECODING) $('toast').classList.remove('show');
+    }
   }
 
   function generateDemoPanel() {
+    loadSeq++;
     const c = document.createElement('canvas');
     c.width = 960;
     c.height = 600;

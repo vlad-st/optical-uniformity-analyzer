@@ -1,5 +1,6 @@
 // Static and math checks for the single-file analyzer. Run: node tests/check.mjs [file.html]
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import vm from 'node:vm';
 
 const path = process.argv[2] ?? new URL('../index.html', import.meta.url);
@@ -224,6 +225,57 @@ if (niceAxisMax) {
     return !(m >= v && Number.isInteger(m / 2));
   });
   check('axis max is even, so the +-max/2 ticks are integers', bad.length === 0, bad.join(','));
+}
+
+// HEIC: picker filter, pinned decoder file, HEIF brand, colr box, Display P3 -> sRGB
+check('file picker accepts .heic and .heif', /id="fileInput"[^>]*accept="image\/\*,\.heic,\.heif"/.test(markup));
+const vendorUrl = new URL('../vendor/heic-to.js', import.meta.url);
+const vendor = existsSync(vendorUrl) ? readFileSync(vendorUrl) : Buffer.alloc(0);
+const vendorHash = createHash('sha256').update(vendor).digest('hex');
+check('vendor/heic-to.js is heic-to 1.6.7 dist/iife/heic-to.js',
+  vendorHash === '99e4d1226915db5ac870b370bbd086a347f1f011d022d48fcf6bc345c72634b3', vendorHash);
+check('vendor/heic-to.js defines the global HeicTo', vendor.subarray(0, 64).toString().startsWith('var HeicTo = '));
+check('page loads vendor/heic-to.js', script.includes("s.src = 'vendor/heic-to.js'"));
+
+const { isHeifBrand, isHeifDisplayP3, p3ToSrgbInPlace } = lib;
+const heicFns = { isHeifBrand, isHeifDisplayP3, p3ToSrgbInPlace };
+const absentHeic = Object.keys(heicFns).filter(k => typeof heicFns[k] !== 'function');
+check('HEIC functions exist', absentHeic.length === 0, absentHeic.join(', '));
+if (absentHeic.length === 0) {
+  const bytes = (...parts) => Uint8Array.from(parts.flatMap(p => typeof p === 'string' ? [...p].map(c => c.charCodeAt(0)) : [...p]));
+  const be32 = n => [n >>> 24, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
+  const be16 = n => [n >> 8, n & 255];
+  const box = (type, ...payload) => { const body = bytes(...payload); return bytes(be32(body.length + 8), type, body); };
+  const fullBox = (type, ...payload) => box(type, [0, 0, 0, 0], ...payload);
+  const ftyp = box('ftyp', 'heic', be32(0), 'mif1', 'heic');
+  const heif = (...props) => bytes(ftyp, fullBox('meta', box('iprp', box('ipco', ...props))), box('mdat', [1, 2, 3, 4]));
+  const nclx = p => box('colr', 'nclx', be16(p), be16(13), be16(0), [0x80]);
+  const utf16 = s => [...s].flatMap(c => [0, c.charCodeAt(0)]);
+  // ICC header, one-entry tag table and a v4 'mluc' desc tag holding the name in UTF-16BE
+  const icc = name => bytes(new Array(128).fill(0), be32(1), 'desc', be32(144), be32(28 + name.length * 2),
+    'mluc', be32(0), be32(1), be32(12), 'enUS', be32(name.length * 2), be32(28), utf16(name));
+  const prof = name => box('colr', 'prof', icc(name));
+
+  check('HEIF brands heic and mif1 are HEIC', isHeifBrand(ftyp) && isHeifBrand(box('ftyp', 'mif1', be32(0))));
+  check('JPEG and AVIF headers are not HEIC',
+    !isHeifBrand(bytes([0xff, 0xd8, 0xff, 0xe0], [0, 16], 'JFIF', [0, 1, 1])) && !isHeifBrand(box('ftyp', 'avif', be32(0))));
+  check('nclx colour_primaries 12 is Display P3', isHeifDisplayP3(heif(nclx(12))));
+  check('nclx colour_primaries 1 (BT.709) is not Display P3', !isHeifDisplayP3(heif(nclx(1))));
+  check('ICC profile named Display P3 is Display P3', isHeifDisplayP3(heif(prof('Display P3'))));
+  check('ICC profile named sRGB is not Display P3', !isHeifDisplayP3(heif(prof('sRGB IEC61966-2.1'))));
+  check('a colr box in mdat is ignored', !isHeifDisplayP3(bytes(ftyp, fullBox('meta', box('hdlr', 'pict')), box('mdat', nclx(12)))));
+  const bigMdat = bytes(be32(1), 'mdat', be32(0), be32(20), [9, 9, 9, 9]);
+  check('meta after a 64-bit mdat is found', isHeifDisplayP3(bytes(ftyp, bigMdat, fullBox('meta', box('iprp', box('ipco', nclx(12)))))));
+
+  const convert = (...rgb) => { const d = new Uint8ClampedArray([...rgb, 255]); p3ToSrgbInPlace(d); return [...d.slice(0, 3)]; };
+  const grays = [0, 1, 64, 128, 195, 254, 255].filter(v => convert(v, v, v).join() !== [v, v, v].join());
+  check('Display P3 gray converts to the same sRGB gray', grays.length === 0, grays.join(','));
+  // Reference: littlecms 2 (Pillow ImageCms, relative colorimetric) from a Display P3 ICC profile to sRGB
+  const lcms = [[[197, 194, 196], [198, 194, 196]], [[183, 169, 178], [186, 168, 179]], [[172, 176, 174], [171, 176, 174]]];
+  const offLcms = lcms.map(([p3, want]) => ({ p3, want, got: convert(...p3) }))
+    .filter(r => r.got.some((v, i) => Math.abs(v - r.want[i]) > 1));
+  check('Display P3 -> sRGB matches littlecms within 1 level', offLcms.length === 0, JSON.stringify(offLcms));
+  check('Display P3 red clips to sRGB red', convert(255, 0, 0).join() === '255,0,0', convert(255, 0, 0).join());
 }
 
 console.log(failed ? `\n${failed} check(s) failed` : '\nall checks passed');

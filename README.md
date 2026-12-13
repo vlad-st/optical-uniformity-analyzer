@@ -1,6 +1,6 @@
 # Optical Uniformity Analyzer
 
-Estimate the color tint and brightness uniformity of a monitor from one photo of a uniform test field. The tool is a single HTML file that runs in your browser. The page makes no network requests, so your photos stay on your device.
+Estimate the color tint and brightness uniformity of a monitor from one photo of a uniform test field. The tool is a single HTML file that runs in your browser. Your photos stay on your device. The only network request loads the HEIC decoder, `vendor/heic-to.js`, from the same site, and only when the browser cannot decode a HEIC photo itself.
 
 Results are math on your photo's pixels. The color math is exact; the camera, lighting and crop decide how close the numbers come to the panel. Compare zones within one photo. Use a colorimeter for measured values. See [Accuracy and limits](#accuracy-and-limits).
 
@@ -34,13 +34,20 @@ Every value compares a zone with the center zone of the cropped panel.
 ## Analyze a photo
 
 1. Open `index.html` in a browser, or open the live version.
-2. Load the photo: click **Upload Image**, drag the file onto the page, or paste it with Ctrl+V.
+2. Load the photo (JPG, PNG, WEBP or HEIC): click **Upload Image**, drag the file onto the page, or paste it with Ctrl+V.
 3. Drag the corners or edges of the amber frame until the frame sits fully inside the lit panel. **Reset Crop** restores the default frame.
 4. Read the **Assessment** panel. It shows a color tint tier and a luminance uniformity tier.
 5. Click **?** next to **Metrics** for the metric definitions and tier thresholds.
 6. Click **Export PNG Report** to save a 1400 × 920 px report.
 
 To try the tool without a photo, click **Load Synthetic Demo Panel** on the start screen. **Clear Image** closes the current photo and returns to the start screen.
+
+### HEIC photos
+
+- **Safari:** Decodes HEIC photos itself.
+- **Chrome, Edge and Firefox:** The page loads `vendor/heic-to.js` (heic-to 1.6.7, libheif 1.23.7) on the first HEIC photo. On a desktop, a 12 MP photo decodes in ~1 to 4 seconds and a 48 MP photo in ~13 seconds. If you open `index.html` from disk, keep the `vendor` folder next to it.
+- **Color:** iPhone HEIC photos use the Display P3 color space. The tool converts Display P3 pixels to sRGB before analysis, the same conversion a browser applies to a Display P3 JPEG. Other color profiles in a HEIC file are read as sRGB.
+- **Several images in one file:** The tool loads the primary image.
 
 ## View modes
 
@@ -113,8 +120,10 @@ Run the checks with Node.js:
 node tests/check.mjs
 ```
 
-The script checks that the page script parses, that every element the script looks up exists, and that every button with an id has a click handler. It also checks the color conversions, CIEDE2000, the luminance drop, the tier thresholds and the chart axis scale.
+The script checks that the page script parses, that every element the script looks up exists, and that every button with an id has a click handler. It also checks the color conversions, CIEDE2000, the luminance drop, the tier thresholds, the chart axis scale, HEIC detection, the Display P3 to sRGB conversion and the SHA-256 hash of `vendor/heic-to.js`.
 
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+`vendor/heic-to.js` is [heic-to](https://github.com/hoppergee/heic-to) 1.6.7 under LGPL-3.0. See [vendor/LICENSE-heic-to](vendor/LICENSE-heic-to).

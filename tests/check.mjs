@@ -27,6 +27,21 @@ const buttonIds = [...markup.matchAll(/<button\b[^>]*\sid="([^"]+)"/g)].map(m =>
 const unwired = buttonIds.filter(id => !new RegExp(`\\$\\('${id}'\\)\\.(onclick|addEventListener)`).test(script));
 check('every button with an id is wired in the script', unwired.length === 0, unwired.join(', '));
 
+// Clearing the image restores every metric output to its page-load content
+const resetList = (script.match(/const OUTPUT_IDS = \[([^\]]*)\]/) || [])[1] || '';
+const resetIds = new Set([...resetList.matchAll(/'([\w-]+)'/g)].map(m => m[1]));
+const fnBody = name => {
+  const i = script.indexOf(`function ${name}(`);
+  return i < 0 ? '' : script.slice(i, script.indexOf('\n  function ', i + 1));
+};
+const written = new Set(['updateMetricsUI', 'updateABComparison']
+  .flatMap(n => [...fnBody(n).matchAll(/'([\w-]+)'/g)].map(m => m[1]))
+  .filter(id => ids.has(id)));
+['tier', 'lumaTier'].forEach(p => [1, 2, 3, 4].forEach(i => written.add(p + i)));
+const notReset = [...written].filter(id => !resetIds.has(id));
+check('Clear Image button exists', ids.has('btnClear'));
+check('clearing the image resets every metric output', resetIds.size > 0 && notReset.length === 0, notReset.join(', '));
+
 const readModalAt = markup.indexOf('id="readModal"');
 const firstTierCard = markup.indexOf('Tier 1 —');
 check('tier cards sit inside the help modal', readModalAt > 0 && firstTierCard > readModalAt);

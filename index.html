@@ -1298,6 +1298,7 @@
     <button id="btnShoot">How to Shoot</button>
     <button id="btnRead">How to Read</button>
     <button class="primary" id="btnUpload">Upload Image</button>
+    <button id="btnClear" disabled title="Close the current image">Clear Image</button>
     <button id="btnExport" disabled>Export PNG Report</button>
   </div>
 </header>
@@ -2111,6 +2112,23 @@
   const demoTag = $('demoTag');
   const globalDropOverlay = $('globalDropOverlay');
 
+  // Output elements that clearImage() restores to their page-load content.
+  const OUTPUT_IDS = [
+    'imgMeta', 'cropDimReadout', 'analyzedAreaReadout', 'clipBadge', 'clipWarning', 'clipWarningText',
+    'spLeft', 'spRight', 'spTop', 'spBottom',
+    'metricMaxDE', 'metricMaxDEZ', 'metricMaxDUV', 'metricMaxDUVSub',
+    'metricCritLabel', 'metricCritVal', 'metricCritSub', 'metricLumUnif', 'axisCritSummary',
+    'tier1', 'tier2', 'tier3', 'tier4', 'verdictHeadline', 'verdictBody',
+    'vsDE', 'vsDUV', 'vsGM', 'vsWC', 'vsCrit', 'vsSwings',
+    'lumaTier1', 'lumaTier2', 'lumaTier3', 'lumaTier4', 'lumaHeadline', 'lumaBody',
+    'lsDrop', 'lsDarkZone', 'lsDarkEdge', 'lsRange', 'abResults', 'profileHoverInfo'
+  ];
+  // A container with id'd children keeps its children; only its class and style are restored.
+  const bootOutputs = OUTPUT_IDS.map(id => {
+    const el = $(id);
+    return { el, html: el.querySelector('[id]') ? null : el.innerHTML, cls: el.className, style: el.getAttribute('style') };
+  });
+
   function showToast(msg) {
     const t = $('toast');
     t.textContent = msg;
@@ -2154,6 +2172,7 @@
     emptyDrop.classList.add('hidden');
     demoTag.classList.toggle('visible', isDemo);
     $('btnExport').disabled = false;
+    $('btnClear').disabled = false;
     $('btnToggleOverlays').disabled = false;
     state.overlaysHidden = false;
     state.peekRaw = false;
@@ -2161,6 +2180,29 @@
     $('imgMeta').textContent = `${state.origW}x${state.origH} / ${state.fileName}`;
 
     runAnalysis();
+    renderAll();
+  }
+
+  function clearImage() {
+    Object.assign(state, {
+      hasImage: false, isDemo: false, fileName: '', origW: 0, origH: 0,
+      workW: 0, workH: 0, workData: null, analysis: null, crop: defaultCrop(false),
+      pointA: null, pointB: null, activePick: 'A', overlaysHidden: false, peekRaw: false, hoverProfileIdx: -1
+    });
+    state.workCanvas.width = 0;
+    state.workCanvas.height = 0;
+    for (const o of bootOutputs) {
+      if (o.html !== null) o.el.innerHTML = o.html;
+      o.el.className = o.cls;
+      if (o.style === null) o.el.removeAttribute('style');
+      else o.el.setAttribute('style', o.style);
+    }
+    emptyDrop.classList.remove('hidden');
+    demoTag.classList.remove('visible');
+    $('btnExport').disabled = true;
+    $('btnClear').disabled = true;
+    $('btnToggleOverlays').disabled = true;
+    updateEyeButton();
     renderAll();
   }
 
@@ -3476,6 +3518,7 @@
   // =========================================================================
 
   $('btnUpload').onclick = () => fileInput.click();
+  $('btnClear').onclick = clearImage;
   $('btnUploadEmpty').onclick = () => fileInput.click();
   $('btnDemoEmpty').onclick = generateDemoPanel;
   $('btnExport').onclick = exportPNGReport;

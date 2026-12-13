@@ -38,7 +38,7 @@ Every value compares a zone with the center zone of the cropped panel.
 5. Click **?** next to **Metrics** for the metric definitions and tier thresholds.
 6. Click **Export PNG Report** to save a 1400 × 920 px report.
 
-To try the tool without a photo, click **Load Synthetic Demo Panel** on the start screen.
+To try the tool without a photo, click **Load Synthetic Demo Panel** on the start screen. **Clear Image** closes the current photo and returns to the start screen.
 
 ## View modes
 

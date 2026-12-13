@@ -1672,7 +1672,7 @@
     </div>
 
     <div class="verdict-footnote">
-      Note: Camera auto-WB, viewing angle, or contrast/black-point edits can inflate absolute ΔE while preserving directional gradients.
+      Results are math on your photo's pixels. The color math is exact; the camera, lighting and crop decide how close the numbers come to the panel. Compare zones within one photo. Use a colorimeter for measured values. Camera auto-WB, viewing angle and contrast edits inflate absolute ΔE and keep the direction of gradients.
     </div>
   </section>
 </main>
@@ -3335,7 +3335,7 @@
 
     ctx.fillStyle = '#5e6572';
     ctx.font = '11px monospace';
-    ctx.fillText('CLIENT-SIDE ONLY / OPTICAL UNIFORMITY ANALYZER', 32, 896);
+    ctx.fillText('ESTIMATE FROM A PHOTO: CAMERA, LIGHT AND CROP AFFECT RESULTS / CLIENT-SIDE ONLY / OPTICAL UNIFORMITY ANALYZER', 32, 896);
 
     const link = document.createElement('a');
     link.download = `optical-uniformity-report-${Date.now()}.png`;

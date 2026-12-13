@@ -47,6 +47,13 @@ const firstTierCard = markup.indexOf('Tier 1 —');
 check('tier cards sit inside the help modal', readModalAt > 0 && firstTierCard > readModalAt);
 check('help modal lists luminance tiers', markup.indexOf('Luminance Uniformity Tiers', readModalAt) > 0);
 
+// The photo disclaimer appears on the page, in the exported PNG and in the README
+const disclaimer = "Results are math on your photo's pixels.";
+check('page shows the photo disclaimer', /class="verdict-footnote">\s*Results are math on your photo's pixels\./.test(markup));
+check('exported PNG carries the photo disclaimer', script.includes('ESTIMATE FROM A PHOTO: CAMERA, LIGHT AND CROP AFFECT RESULTS'));
+const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
+check('README states the photo disclaimer near the top', readme.slice(0, readme.indexOf('## ')).includes(disclaimer));
+
 check('gain slider defaults to 1', /id="gainSlider"[^>]*value="1"/.test(markup));
 check('gain state defaults to 1.0', /\bgain: 1\.0,/.test(script));
 

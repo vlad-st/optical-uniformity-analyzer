@@ -2,6 +2,8 @@
 
 Estimate the color tint and brightness uniformity of a monitor from one photo of a uniform test field. The tool is a single HTML file that runs in your browser. The page makes no network requests, so your photos stay on your device.
 
+Results are math on your photo's pixels. The color math is exact; the camera, lighting and crop decide how close the numbers come to the panel. Compare zones within one photo. Use a colorimeter for measured values. See [Accuracy and limits](#accuracy-and-limits).
+
 **Live version:** https://vlad-st.github.io/optical-uniformity-analyzer/
 
 ## Metrics
